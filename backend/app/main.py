@@ -1,12 +1,16 @@
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
-from datetime import datetime, timezone
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.health import router as health_router
+from app.core.config import settings
 
 app = FastAPI(
-    title="AegisOps API",
-    description="AI-powered network threat detection and security intelligence platform",
-    version="0.1.0"
+    title=settings.PROJECT_NAME,
+    description=settings.PROJECT_DESCRIPTION,
+    version="1.0.0",
 )
+
+# CORS configuration for the React frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -19,16 +23,14 @@ app.add_middleware(
 @app.get("/")
 def root():
     return {
-        "project": "AegisOps",
-        "message": "AI-powered network threat detection platform",
-        "status": "running"
+        "project": settings.PROJECT_NAME,
+        "message": settings.PROJECT_DESCRIPTION,
+        "status": "running",
     }
 
 
-@app.get("/api/v1/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "service": "AegisOps Backend",
-        "timestamp": datetime.now(timezone.utc).isoformat()
-    }
+# Register API routes
+app.include_router(
+    health_router,
+    prefix=settings.API_V1_PREFIX,
+)
