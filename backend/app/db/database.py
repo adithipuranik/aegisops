@@ -1,28 +1,28 @@
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-# Temporary database URL
-# We will configure PostgreSQL later.
-DATABASE_URL = "sqlite:///./aegisops.db"
+# Always use the same database file, regardless of the terminal's directory.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DATABASE_PATH = BACKEND_DIR / "aegisops.db"
 
-# Create database engine
+DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False},
 )
 
-# Create database sessions
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
     bind=engine,
 )
 
-# Base class for database models
 Base = declarative_base()
 
 
-# Database session dependency
 def get_db():
     db = SessionLocal()
 

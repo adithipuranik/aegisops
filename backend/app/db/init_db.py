@@ -1,7 +1,5 @@
 from app.db.database import Base, engine
-
-# Import models here when we create them.
-# This ensures SQLAlchemy registers them with Base.
+from app.models.network_flow import NetworkFlow
 
 
 def init_db():
@@ -10,4 +8,4 @@ def init_db():
 
 if __name__ == "__main__":
     init_db()
-    print("Database tables initialized successfully.")
+    print("Database tables created successfully!")

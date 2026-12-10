@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
+from app.api.network_flows import router as network_flows_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -10,7 +11,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS configuration for the React frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -29,8 +29,13 @@ def root():
     }
 
 
-# Register API routes
 app.include_router(
     health_router,
     prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    network_flows_router,
+    prefix=f"{settings.API_V1_PREFIX}/network-flows",
+    tags=["Network Flows"],
 )
