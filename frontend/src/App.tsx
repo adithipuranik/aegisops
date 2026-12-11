@@ -1,332 +1,744 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Shield,
-  LayoutDashboard,
   Activity,
-  Network,
-  BrainCircuit,
-  FileText,
-  Settings,
+  AlertCircle,
+  ArrowDownToLine,
+  ArrowLeft,
+  ArrowRight,
   Bell,
+  CircleDot,
+  Database,
+  Filter,
+  Globe,
+  LayoutDashboard,
+  LoaderCircle,
+  Network,
+  RefreshCw,
   Search,
-  ArrowUpRight,
-  ArrowDownRight,
-  ShieldAlert,
+  Shield,
   ShieldCheck,
-  Server,
+  Wifi,
 } from "lucide-react";
 
-const navigation = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Live Monitoring", icon: Activity },
-  { name: "Network Analysis", icon: Network },
-  { name: "Threat Intelligence", icon: BrainCircuit },
-  { name: "Reports", icon: FileText },
-];
+import {
+  getNetworkFlows,
+  getNetworkFlowStats,
+  type NetworkFlow,
+  type NetworkFlowStats,
+} from "./services/api";
 
-const metrics = [
-  {
-    title: "Total Network Traffic",
-    value: "24.8K",
-    change: "+12.4%",
-    positive: true,
-    icon: Activity,
-  },
-  {
-    title: "Threats Detected",
-    value: "128",
-    change: "+8.2%",
-    positive: false,
-    icon: ShieldAlert,
-  },
-  {
-    title: "Protected Devices",
-    value: "1,284",
-    change: "+4.6%",
-    positive: true,
-    icon: Server,
-  },
-  {
-    title: "System Health",
-    value: "99.8%",
-    change: "+0.3%",
-    positive: true,
-    icon: ShieldCheck,
-  },
-];
+const initialStats: NetworkFlowStats = {
+  total_flows: 0,
+  unique_source_ips: 0,
+  unique_destination_ips: 0,
+  total_bytes: 0,
+  average_flow_duration: 0,
+  protocol_counts: {},
+};
 
-function App() {
-  const [backendStatus, setBackendStatus] = useState<
-    "checking" | "healthy" | "offline"
-  >("checking");
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(2)} KB`;
+  }
+  if (bytes < 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) {
+    return timestamp;
+  }
+
+  return date.toLocaleString();
+}
+
+function getProtocolColor(protocol: string): string {
+  switch (protocol.toUpperCase()) {
+    case "TCP":
+      return "border-blue-500/30 bg-blue-500/10 text-blue-400";
+    case "UDP":
+      return "border-purple-500/30 bg-purple-500/10 text-purple-400";
+    case "ICMP":
+      return "border-amber-500/30 bg-amber-500/10 text-amber-400";
+    default:
+      return "border-slate-500/30 bg-slate-500/10 text-slate-400";
+  }
+}
+
+function MetricCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+}: {
+  title: string;
+  value: string;
+  description: string;
+  icon: typeof Activity;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-400">{title}</p>
+        <div className="rounded-lg bg-cyan-500/10 p-2">
+          <Icon size={18} className="text-cyan-400" />
+        </div>
+      </div>
+
+      <p className="mt-4 text-2xl font-semibold tracking-tight text-white">
+        {value}
+      </p>
+
+      <p className="mt-2 text-xs text-slate-500">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+export default function App() {
+  const [stats, setStats] =
+    useState<NetworkFlowStats>(initialStats);
+
+  const [flows, setFlows] = useState<NetworkFlow[]>([]);
+
+  const [protocol, setProtocol] = useState("");
+  const [sourceIP, setSourceIP] = useState("");
+  const [destinationIP, setDestinationIP] = useState("");
+
+  const [appliedProtocol, setAppliedProtocol] = useState("");
+  const [appliedSourceIP, setAppliedSourceIP] = useState("");
+  const [appliedDestinationIP, setAppliedDestinationIP] =
+    useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const [skip, setSkip] = useState(0);
+  const limit = 10;
+
+  const loadDashboard = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      setError("");
+
+      try {
+        const [statsData, flowsData] = await Promise.all([
+          getNetworkFlowStats(),
+          getNetworkFlows({
+            protocol: appliedProtocol || undefined,
+            source_ip: appliedSourceIP || undefined,
+            destination_ip:
+              appliedDestinationIP || undefined,
+            skip,
+            limit,
+          }),
+        ]);
+
+        setStats(statsData);
+        setFlows(flowsData);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to connect to the AegisOps backend."
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [
+      appliedProtocol,
+      appliedSourceIP,
+      appliedDestinationIP,
+      skip,
+    ]
+  );
 
   useEffect(() => {
-    const checkBackend = async () => {
-      try {
-        const response = await fetch(
-          "http://127.0.0.1:8000/api/v1/health"
-        );
+    void loadDashboard();
+  }, [loadDashboard]);
 
-        if (response.ok) {
-          setBackendStatus("healthy");
-        } else {
-          setBackendStatus("offline");
-        }
-      } catch {
-        setBackendStatus("offline");
-      }
-    };
+  function applyFilters(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-    checkBackend();
-  }, []);
+    setSkip(0);
+    setAppliedProtocol(protocol.trim().toUpperCase());
+    setAppliedSourceIP(sourceIP.trim());
+    setAppliedDestinationIP(destinationIP.trim());
+  }
+
+  function clearFilters() {
+    setProtocol("");
+    setSourceIP("");
+    setDestinationIP("");
+
+    setAppliedProtocol("");
+    setAppliedSourceIP("");
+    setAppliedDestinationIP("");
+
+    setSkip(0);
+  }
+
+  function goToPreviousPage() {
+    setSkip((current) => Math.max(0, current - limit));
+  }
+
+  function goToNextPage() {
+    if (flows.length === limit) {
+      setSkip((current) => current + limit);
+    }
+  }
+
+  const hasFilters =
+    appliedProtocol ||
+    appliedSourceIP ||
+    appliedDestinationIP;
 
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-200">
+    <div className="min-h-screen bg-[#070b14] text-slate-200">
       <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <aside className="hidden w-64 flex-col border-r border-slate-800 bg-[#0b1220] md:flex">
-          <div className="flex items-center gap-3 border-b border-slate-800 px-6 py-6">
-            <div className="rounded-xl bg-cyan-500/10 p-2">
-              <Shield className="h-7 w-7 text-cyan-400" />
+        {/* SIDEBAR */}
+
+        <aside className="hidden w-64 shrink-0 border-r border-slate-800 bg-[#0b111d] p-5 lg:flex lg:flex-col">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-cyan-500/10 p-2.5">
+              <Shield className="text-cyan-400" size={25} />
             </div>
+
             <div>
-              <h1 className="text-xl font-bold tracking-wide text-white">
+              <h1 className="text-lg font-bold tracking-wide text-white">
                 AegisOps
               </h1>
               <p className="text-xs text-slate-500">
-                Security Intelligence
+                Network Security Platform
               </p>
             </div>
           </div>
 
-          <div className="px-4 py-6">
-            <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-slate-500">
-              Platform
+          <div className="mt-10">
+            <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-slate-600">
+              Workspace
             </p>
 
-            <nav className="space-y-1">
-              {navigation.map((item, index) => {
-                const Icon = item.icon;
+            <nav className="space-y-2">
+              <div className="flex items-center gap-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-3 text-cyan-400">
+                <LayoutDashboard size={18} />
+                <span className="text-sm font-medium">
+                  Security Overview
+                </span>
+              </div>
 
-                return (
-                  <button
-                    key={item.name}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm transition ${
-                      index === 0
-                        ? "bg-cyan-500/10 text-cyan-400"
-                        : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    {item.name}
-                  </button>
-                );
-              })}
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+                <Network size={18} />
+                <span className="text-sm">Network Traffic</span>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+                <ShieldCheck size={18} />
+                <span className="text-sm">Threat Detection</span>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+                <Database size={18} />
+                <span className="text-sm">Data Sources</span>
+              </div>
             </nav>
           </div>
 
-          <div className="mt-auto border-t border-slate-800 p-4">
-            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-400 hover:bg-slate-800">
-              <Settings className="h-5 w-5" />
-              Settings
-            </button>
+          <div className="mt-auto rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="flex items-center gap-2">
+              <CircleDot size={10} className="fill-emerald-400 text-emerald-400" />
+              <span className="text-xs font-medium text-emerald-400">
+                Backend Connection
+              </span>
+            </div>
+
+            <p className="mt-2 text-xs text-slate-500">
+              FastAPI · SQLite
+            </p>
+
+            <p className="mt-1 text-xs text-slate-600">
+              Local development environment
+            </p>
           </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="min-w-0 flex-1">
-          {/* Topbar */}
-          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-[#0b1220] px-6 py-5">
+        {/* MAIN CONTENT */}
+
+        <main className="min-w-0 flex-1 p-5 sm:p-8">
+          {/* HEADER */}
+
+          <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold text-white">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <Globe size={14} />
+                <span>Security / Overview</span>
+              </div>
+
+              <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
                 Security Overview
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Network threat monitoring dashboard
+
+              <p className="mt-2 text-sm text-slate-500">
+                Real-time network flow monitoring and traffic
+                intelligence.
               </p>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="hidden items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 sm:flex">
-                <Search className="h-4 w-4 text-slate-500" />
-                <input
-                  placeholder="Search..."
-                  className="w-32 bg-transparent text-sm outline-none placeholder:text-slate-500"
-                />
+            <div className="flex items-center gap-3">
+              <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 sm:flex">
+                <Wifi size={15} className="text-emerald-400" />
+                <span className="text-xs text-slate-400">
+                  Local API
+                </span>
               </div>
 
-              <button className="relative rounded-lg border border-slate-700 p-2 hover:bg-slate-800">
-                <Bell className="h-5 w-5 text-slate-400" />
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
+              <button
+                onClick={() => void loadDashboard(true)}
+                disabled={refreshing}
+                className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-400 disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={15}
+                  className={refreshing ? "animate-spin" : ""}
+                />
+                Refresh
               </button>
 
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-500/20 font-semibold text-cyan-400">
-                A
-              </div>
+              <button
+                aria-label="Notifications"
+                className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-slate-400"
+              >
+                <Bell size={17} />
+              </button>
             </div>
           </header>
 
-          {/* Dashboard */}
-          <div className="space-y-6 p-6">
+          {/* ERROR STATE */}
+
+          {error && (
+            <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+              <AlertCircle
+                size={20}
+                className="mt-0.5 shrink-0 text-red-400"
+              />
+
+              <div>
+                <p className="text-sm font-medium text-red-400">
+                  Backend connection failed
+                </p>
+
+                <p className="mt-1 break-words text-xs text-slate-400">
+                  {error}
+                </p>
+
+                <p className="mt-2 text-xs text-slate-500">
+                  Make sure FastAPI is running on
+                  http://127.0.0.1:8000
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* METRICS */}
+
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard
+              title="Total Network Flows"
+              value={formatNumber(stats.total_flows)}
+              description="All recorded network connections"
+              icon={Activity}
+            />
+
+            <MetricCard
+              title="Unique Source IPs"
+              value={formatNumber(stats.unique_source_ips)}
+              description="Distinct traffic origins"
+              icon={Globe}
+            />
+
+            <MetricCard
+              title="Unique Destination IPs"
+              value={formatNumber(stats.unique_destination_ips)}
+              description="Distinct traffic destinations"
+              icon={Network}
+            />
+
+            <MetricCard
+              title="Total Traffic"
+              value={formatBytes(stats.total_bytes)}
+              description="Combined forward and backward bytes"
+              icon={Database}
+            />
+          </section>
+
+          {/* PROTOCOL SUMMARY */}
+
+          <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-white">
-                  Dashboard Overview
+                <h3 className="font-semibold text-white">
+                  Protocol Distribution
                 </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Monitor your network's security posture.
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Network flows grouped by protocol
                 </p>
               </div>
 
-              {/* Real Backend Status */}
-              <div
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${
-                  backendStatus === "healthy"
-                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                    : backendStatus === "checking"
-                    ? "border-amber-500/20 bg-amber-500/10 text-amber-400"
-                    : "border-red-500/20 bg-red-500/10 text-red-400"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    backendStatus === "healthy"
-                      ? "bg-emerald-400"
-                      : backendStatus === "checking"
-                      ? "bg-amber-400"
-                      : "bg-red-400"
-                  }`}
-                />
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(stats.protocol_counts).map(
+                  ([name, count]) => (
+                    <div
+                      key={name}
+                      className={`rounded-lg border px-3 py-2 ${getProtocolColor(name)}`}
+                    >
+                      <span className="text-xs font-semibold">
+                        {name}
+                      </span>
 
-                {backendStatus === "healthy"
-                  ? "Backend Connected"
-                  : backendStatus === "checking"
-                  ? "Checking Backend..."
-                  : "Backend Offline"}
-              </div>
-            </div>
-
-            {/* Metric Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map((metric) => {
-                const Icon = metric.icon;
-                const ChangeIcon = metric.positive
-                  ? ArrowUpRight
-                  : ArrowDownRight;
-
-                return (
-                  <div
-                    key={metric.title}
-                    className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 transition hover:border-slate-700"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-slate-400">
-                        {metric.title}
-                      </p>
-                      <Icon className="h-5 w-5 text-cyan-400" />
-                    </div>
-
-                    <div className="mt-4 flex items-end justify-between">
-                      <h4 className="text-3xl font-bold text-white">
-                        {metric.value}
-                      </h4>
-
-                      <span
-                        className={`flex items-center text-xs ${
-                          metric.positive
-                            ? "text-emerald-400"
-                            : "text-red-400"
-                        }`}
-                      >
-                        <ChangeIcon className="h-4 w-4" />
-                        {metric.change}
+                      <span className="ml-2 text-sm font-bold">
+                        {count}
                       </span>
                     </div>
+                  )
+                )}
 
-                    <p className="mt-3 text-xs text-slate-500">
-                      Compared to previous period
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Main Dashboard Panels */}
-            <div className="grid gap-6 xl:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-6 xl:col-span-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold text-white">
-                      Network Traffic
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Traffic analytics will appear here
-                    </p>
-                  </div>
-
-                  <span className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-400">
-                    Last 24 hours
+                {Object.keys(stats.protocol_counts).length ===
+                  0 && (
+                  <span className="text-xs text-slate-500">
+                    No protocol data available
                   </span>
-                </div>
-
-                <div className="mt-6 flex h-64 flex-col items-center justify-center rounded-lg border border-dashed border-slate-800">
-                  <Activity className="h-10 w-10 text-slate-600" />
-                  <p className="mt-3 text-sm text-slate-500">
-                    Traffic visualization coming soon
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-6">
-                <h3 className="font-semibold text-white">
-                  Threat Distribution
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Detected threat categories
-                </p>
-
-                <div className="mt-6 flex h-64 flex-col items-center justify-center rounded-lg border border-dashed border-slate-800">
-                  <ShieldAlert className="h-10 w-10 text-slate-600" />
-                  <p className="mt-3 text-sm text-slate-500">
-                    Threat analytics coming soon
-                  </p>
-                </div>
+                )}
               </div>
             </div>
+          </section>
 
-            {/* Recent Activity */}
-            <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-6">
-              <div className="flex items-center justify-between">
+          {/* NETWORK FLOWS TABLE */}
+
+          <section className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
+            <div className="border-b border-slate-800 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="font-semibold text-white">
-                    Recent Security Events
+                    Network Flow Records
                   </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Latest activity detected across the network
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Retrieved from the AegisOps backend
                   </p>
                 </div>
 
-                <button className="text-sm text-cyan-400 hover:text-cyan-300">
-                  View all
-                </button>
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <Activity size={14} className="text-cyan-400" />
+                  {flows.length} records on this page
+                </div>
               </div>
 
-              <div className="mt-6 flex h-32 items-center justify-center rounded-lg border border-dashed border-slate-800">
-                <p className="text-sm text-slate-500">
-                  Security event feed will be connected to the backend.
-                </p>
-              </div>
+              {/* FILTER FORM */}
+
+              <form
+                onSubmit={applyFilters}
+                className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4"
+              >
+                <div>
+                  <label
+                    htmlFor="protocol"
+                    className="mb-2 block text-xs text-slate-400"
+                  >
+                    Protocol
+                  </label>
+
+                  <select
+                    id="protocol"
+                    value={protocol}
+                    onChange={(event) =>
+                      setProtocol(event.target.value)
+                    }
+                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none focus:border-cyan-500"
+                  >
+                    <option value="">All Protocols</option>
+                    <option value="TCP">TCP</option>
+                    <option value="UDP">UDP</option>
+                    <option value="ICMP">ICMP</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sourceIP"
+                    className="mb-2 block text-xs text-slate-400"
+                  >
+                    Source IP
+                  </label>
+
+                  <input
+                    id="sourceIP"
+                    value={sourceIP}
+                    onChange={(event) =>
+                      setSourceIP(event.target.value)
+                    }
+                    placeholder="192.168.1.10"
+                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none placeholder:text-slate-600 focus:border-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="destinationIP"
+                    className="mb-2 block text-xs text-slate-400"
+                  >
+                    Destination IP
+                  </label>
+
+                  <input
+                    id="destinationIP"
+                    value={destinationIP}
+                    onChange={(event) =>
+                      setDestinationIP(event.target.value)
+                    }
+                    placeholder="8.8.8.8"
+                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none placeholder:text-slate-600 focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <button
+                    type="submit"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-[#07111c] transition hover:bg-cyan-400"
+                  >
+                    <Search size={15} />
+                    Apply Filters
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="rounded-lg border border-slate-700 px-3 py-2.5 text-sm text-slate-400 transition hover:text-white"
+                    title="Clear filters"
+                  >
+                    <Filter size={15} />
+                  </button>
+                </div>
+              </form>
+
+              {hasFilters && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span>Active filters:</span>
+
+                  {appliedProtocol && (
+                    <span className="rounded bg-slate-800 px-2 py-1">
+                      Protocol: {appliedProtocol}
+                    </span>
+                  )}
+
+                  {appliedSourceIP && (
+                    <span className="rounded bg-slate-800 px-2 py-1">
+                      Source: {appliedSourceIP}
+                    </span>
+                  )}
+
+                  {appliedDestinationIP && (
+                    <span className="rounded bg-slate-800 px-2 py-1">
+                      Destination: {appliedDestinationIP}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
-            <p className="pb-4 text-center text-xs text-slate-600">
-              AegisOps · AI-Powered Network Threat Detection Platform
-            </p>
-          </div>
+            {/* TABLE */}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left">
+                <thead className="bg-[#0b111d]">
+                  <tr className="text-xs uppercase tracking-wider text-slate-500">
+                    <th className="px-5 py-4 font-medium">
+                      Flow ID
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Source IP
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Destination IP
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Protocol
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Duration
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Total Bytes
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Timestamp
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-800/70">
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-5 py-12 text-center"
+                      >
+                        <LoaderCircle
+                          className="mx-auto animate-spin text-cyan-400"
+                          size={24}
+                        />
+
+                        <p className="mt-3 text-sm text-slate-500">
+                          Loading network flow data...
+                        </p>
+                      </td>
+                    </tr>
+                  ) : flows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-5 py-12 text-center"
+                      >
+                        <Search
+                          className="mx-auto text-slate-600"
+                          size={24}
+                        />
+
+                        <p className="mt-3 text-sm text-slate-400">
+                          No network flows found
+                        </p>
+
+                        <p className="mt-1 text-xs text-slate-600">
+                          Try changing or clearing your filters.
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    flows.map((flow) => {
+                      const totalBytes =
+                        flow.total_forward_bytes +
+                        flow.total_backward_bytes;
+
+                      return (
+                        <tr
+                          key={flow.id}
+                          className="transition hover:bg-slate-800/30"
+                        >
+                          <td className="px-5 py-4 text-sm font-medium text-cyan-400">
+                            #{flow.id}
+                          </td>
+
+                          <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                            {flow.source_ip}
+                            {flow.source_port !== null && (
+                              <span className="text-slate-600">
+                                :{flow.source_port}
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                            {flow.destination_ip}
+                            {flow.destination_port !== null && (
+                              <span className="text-slate-600">
+                                :{flow.destination_port}
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-5 py-4">
+                            <span
+                              className={`rounded-md border px-2 py-1 text-xs font-semibold ${getProtocolColor(flow.protocol)}`}
+                            >
+                              {flow.protocol}
+                            </span>
+                          </td>
+
+                          <td className="px-5 py-4 text-sm text-slate-400">
+                            {flow.flow_duration.toFixed(2)} s
+                          </td>
+
+                          <td className="px-5 py-4 text-sm text-slate-400">
+                            {formatBytes(totalBytes)}
+                          </td>
+
+                          <td className="px-5 py-4 text-xs text-slate-500">
+                            {formatTimestamp(flow.timestamp)}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* PAGINATION */}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 p-4">
+              <p className="text-xs text-slate-500">
+                Showing {flows.length} records · Offset {skip}
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={goToPreviousPage}
+                  disabled={skip === 0 || loading}
+                  className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ArrowLeft size={14} />
+                  Previous
+                </button>
+
+                <button
+                  onClick={goToNextPage}
+                  disabled={flows.length < limit || loading}
+                  className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  Next
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* FOOTER */}
+
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <p>AegisOps · AI-Powered Network Threat Detection</p>
+
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={14} />
+              <span>Network monitoring dashboard</span>
+            </div>
+          </footer>
         </main>
       </div>
     </div>
   );
 }
-
-export default App;
