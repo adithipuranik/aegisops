@@ -1,0 +1,5 @@
+source_ip,destination_ip,source_port,destination_port,protocol,flow_duration,total_forward_packets,total_backward_packets,total_forward_bytes,total_backward_bytes,timestamp
+192.168.1.10,192.168.1.20,54321,80,TCP,2.5,10,8,500,400,2026-12-11T10:30:00Z
+192.168.1.15,8.8.8.8,54322,53,UDP,1.2,5,4,300,200,2026-12-11T10:31:00Z
+10.0.0.5,192.168.1.25,44321,443,TCP,4.8,20,15,1200,900,2026-12-11T10:32:00Z
+192.168.1.30,10.0.0.10,50000,22,TCP,3.1,12,10,700,600,2026-12-11T10:33:00Z

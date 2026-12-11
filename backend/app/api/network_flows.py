@@ -1,7 +1,17 @@
 
+import csv
+import io
+from datetime import datetime, timezone
 from ipaddress import ip_address
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -35,6 +45,159 @@ def create_network_flow(
     db.refresh(new_flow)
 
     return new_flow
+
+
+# --------------------------------------------------
+# BULK IMPORT NETWORK FLOWS FROM CSV
+# --------------------------------------------------
+
+@router.post("/bulk-upload")
+def bulk_upload_network_flows(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    # Validate file extension
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only CSV files are supported",
+        )
+
+    # Read uploaded file
+    file_content = file.file.read()
+
+    # Limit upload size to 10 MB
+    if len(file_content) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail="CSV file must be smaller than 10 MB",
+        )
+
+    try:
+        decoded_content = file_content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail="CSV file must use UTF-8 encoding",
+        )
+
+    csv_file = io.StringIO(decoded_content)
+
+    reader = csv.DictReader(csv_file)
+
+    if not reader.fieldnames:
+        raise HTTPException(
+            status_code=400,
+            detail="CSV file is empty or has no header",
+        )
+
+    # Normalize header names
+    reader.fieldnames = [
+        header.strip().lower()
+        for header in reader.fieldnames
+        if header is not None
+    ]
+
+    required_columns = {
+        "source_ip",
+        "destination_ip",
+        "protocol",
+    }
+
+    available_columns = set(reader.fieldnames)
+
+    missing_columns = required_columns - available_columns
+
+    if missing_columns:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "CSV is missing required columns",
+                "missing_columns": sorted(missing_columns),
+            },
+        )
+
+    imported_flows = []
+    errors = []
+    total_rows = 0
+
+    for row_number, raw_row in enumerate(reader, start=2):
+        total_rows += 1
+
+        # Normalize row values
+        row = {
+            key.strip().lower(): (
+                value.strip() if value is not None else ""
+            )
+            for key, value in raw_row.items()
+            if key is not None
+        }
+
+        # Skip completely empty rows
+        if not any(row.values()):
+            continue
+
+        try:
+            # Validate using the existing Pydantic schema
+            flow_data = NetworkFlowCreate.model_validate(row)
+
+            flow_values = flow_data.model_dump()
+
+            # Optional timestamp support
+            timestamp_value = row.get("timestamp")
+
+            if timestamp_value:
+                try:
+                    parsed_timestamp = datetime.fromisoformat(
+                        timestamp_value.replace("Z", "+00:00")
+                    )
+
+                    if parsed_timestamp.tzinfo is None:
+                        parsed_timestamp = parsed_timestamp.replace(
+                            tzinfo=timezone.utc
+                        )
+
+                except ValueError:
+                    raise ValueError(
+                        "Invalid timestamp format. Use ISO 8601."
+                    )
+
+                flow_values["timestamp"] = parsed_timestamp
+
+            # Create database model
+            new_flow = NetworkFlow(**flow_values)
+
+            imported_flows.append(new_flow)
+
+        except Exception as error:
+            errors.append(
+                {
+                    "row": row_number,
+                    "error": str(error),
+                }
+            )
+
+    # Save all valid rows in one transaction
+    if imported_flows:
+        try:
+            db.add_all(imported_flows)
+            db.commit()
+
+        except Exception:
+            db.rollback()
+
+            raise HTTPException(
+                status_code=500,
+                detail="Database error while importing CSV records",
+            )
+
+    return {
+        "message": "CSV import completed",
+        "total_rows": total_rows,
+        "imported_count": len(imported_flows),
+        "rejected_count": len(errors),
+        "errors": errors,
+    }
 
 
 # --------------------------------------------------
