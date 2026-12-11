@@ -1,6 +1,8 @@
 
-from sqlalchemy import func
+from ipaddress import ip_address
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -13,7 +15,10 @@ from app.schemas.network_flow import (
 router = APIRouter()
 
 
-# CREATE: Add a new network flow
+# --------------------------------------------------
+# CREATE NETWORK FLOW
+# --------------------------------------------------
+
 @router.post(
     "/",
     response_model=NetworkFlowResponse,
@@ -32,46 +37,119 @@ def create_network_flow(
     return new_flow
 
 
-# READ: Get all network flows with pagination
+# --------------------------------------------------
+# GET NETWORK FLOWS WITH FILTERING AND PAGINATION
+# --------------------------------------------------
+
 @router.get(
     "/",
     response_model=list[NetworkFlowResponse],
 )
 def get_network_flows(
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=100, ge=1, le=500),
+    protocol: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=20,
+    ),
+    source_ip: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=45,
+    ),
+    destination_ip: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=45,
+    ),
+    skip: int = Query(
+        default=0,
+        ge=0,
+    ),
+    limit: int = Query(
+        default=100,
+        ge=1,
+        le=500,
+    ),
     db: Session = Depends(get_db),
 ):
-    flows = (
-        db.query(NetworkFlow)
-        .order_by(NetworkFlow.timestamp.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
+    query = db.query(NetworkFlow)
+
+    # Filter by protocol
+    if protocol is not None:
+        protocol = protocol.strip().upper()
+
+        query = query.filter(
+            NetworkFlow.protocol == protocol
+        )
+
+    # Filter by source IP
+    if source_ip is not None:
+        try:
+            source_ip = str(ip_address(source_ip))
+        except ValueError:
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid source IP address",
+            )
+
+        query = query.filter(
+            NetworkFlow.source_ip == source_ip
+        )
+
+    # Filter by destination IP
+    if destination_ip is not None:
+        try:
+            destination_ip = str(ip_address(destination_ip))
+        except ValueError:
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid destination IP address",
+            )
+
+        query = query.filter(
+            NetworkFlow.destination_ip == destination_ip
+        )
+
+    # Sort newest records first
+    query = query.order_by(
+        NetworkFlow.timestamp.desc()
     )
+
+    # Apply pagination
+    flows = query.offset(skip).limit(limit).all()
 
     return flows
 
 
-# STATISTICS: Get network flow statistics
+# --------------------------------------------------
+# GET NETWORK FLOW STATISTICS
+# --------------------------------------------------
+
 @router.get("/stats")
 def get_network_flow_stats(
     db: Session = Depends(get_db),
 ):
     total_flows = (
-        db.query(func.count(NetworkFlow.id)).scalar() or 0
+        db.query(func.count(NetworkFlow.id)).scalar()
+        or 0
     )
 
     unique_source_ips = (
         db.query(
-            func.count(func.distinct(NetworkFlow.source_ip))
-        ).scalar() or 0
+            func.count(
+                func.distinct(NetworkFlow.source_ip)
+            )
+        ).scalar()
+        or 0
     )
 
     unique_destination_ips = (
         db.query(
-            func.count(func.distinct(NetworkFlow.destination_ip))
-        ).scalar() or 0
+            func.count(
+                func.distinct(NetworkFlow.destination_ip)
+            )
+        ).scalar()
+        or 0
     )
 
     total_bytes = (
@@ -83,7 +161,9 @@ def get_network_flow_stats(
     )
 
     average_duration = (
-        db.query(func.avg(NetworkFlow.flow_duration)).scalar()
+        db.query(
+            func.avg(NetworkFlow.flow_duration)
+        ).scalar()
         or 0.0
     )
 
@@ -106,12 +186,18 @@ def get_network_flow_stats(
         "unique_source_ips": unique_source_ips,
         "unique_destination_ips": unique_destination_ips,
         "total_bytes": total_bytes,
-        "average_flow_duration": round(average_duration, 2),
+        "average_flow_duration": round(
+            average_duration,
+            2,
+        ),
         "protocol_counts": protocol_counts,
     }
 
 
-# READ: Get a specific network flow by ID
+# --------------------------------------------------
+# GET NETWORK FLOW BY ID
+# --------------------------------------------------
+
 @router.get(
     "/{flow_id}",
     response_model=NetworkFlowResponse,
