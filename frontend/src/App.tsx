@@ -17,15 +17,20 @@ import {
   RefreshCw,
   Search,
   Shield,
+  ShieldAlert,
   ShieldCheck,
+  Clock3,
   Wifi,
 } from "lucide-react";
 
 import {
   getNetworkFlows,
   getNetworkFlowStats,
+  getThreatHistory,
   type NetworkFlow,
   type NetworkFlowStats,
+  type ThreatHistoryRecord,
+  type ThreatSeverity,
 } from "./services/api";
 
 const initialStats: NetworkFlowStats = {
@@ -70,6 +75,21 @@ function getProtocolColor(protocol: string): string {
       return "border-purple-500/30 bg-purple-500/10 text-purple-400";
     case "ICMP":
       return "border-amber-500/30 bg-amber-500/10 text-amber-400";
+    default:
+      return "border-slate-500/30 bg-slate-500/10 text-slate-400";
+  }
+}
+
+function getSeverityColor(severity: ThreatSeverity): string {
+  switch (severity) {
+    case "CRITICAL":
+      return "border-red-500/30 bg-red-500/10 text-red-400";
+    case "HIGH":
+      return "border-orange-500/30 bg-orange-500/10 text-orange-400";
+    case "MEDIUM":
+      return "border-amber-500/30 bg-amber-500/10 text-amber-400";
+    case "LOW":
+      return "border-blue-500/30 bg-blue-500/10 text-blue-400";
     default:
       return "border-slate-500/30 bg-slate-500/10 text-slate-400";
   }
@@ -128,6 +148,13 @@ export default function App() {
   const [skip, setSkip] = useState(0);
   const limit = 10;
 
+  const [threats, setThreats] = useState<ThreatHistoryRecord[]>([]);
+  const [threatLoading, setThreatLoading] = useState(true);
+  const [threatRefreshing, setThreatRefreshing] = useState(false);
+  const [threatError, setThreatError] = useState("");
+  const [severityFilter, setSeverityFilter] =
+    useState<ThreatSeverity | "ALL">("ALL");
+
   const loadDashboard = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) {
@@ -176,6 +203,37 @@ export default function App() {
     void loadDashboard();
   }, [loadDashboard]);
 
+  const loadThreatHistory = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setThreatRefreshing(true);
+      } else {
+        setThreatLoading(true);
+      }
+
+      setThreatError("");
+
+      try {
+        const response = await getThreatHistory();
+        setThreats(response.threat_history);
+      } catch (err) {
+        setThreatError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load threat history."
+        );
+      } finally {
+        setThreatLoading(false);
+        setThreatRefreshing(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    void loadThreatHistory();
+  }, [loadThreatHistory]);
+
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -211,6 +269,29 @@ export default function App() {
     appliedProtocol ||
     appliedSourceIP ||
     appliedDestinationIP;
+
+  const criticalThreats = threats.filter(
+    (threat) => threat.severity === "CRITICAL"
+  ).length;
+
+  const highThreats = threats.filter(
+    (threat) => threat.severity === "HIGH"
+  ).length;
+
+  const mediumThreats = threats.filter(
+    (threat) => threat.severity === "MEDIUM"
+  ).length;
+
+  const lowThreats = threats.filter(
+    (threat) => threat.severity === "LOW"
+  ).length;
+
+  const filteredThreats =
+    severityFilter === "ALL"
+      ? threats
+      : threats.filter(
+          (threat) => threat.severity === severityFilter
+        );
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-200">
@@ -724,6 +805,286 @@ export default function App() {
                   <ArrowRight size={14} />
                 </button>
               </div>
+            </div>
+          </section>
+
+          {/* THREAT MONITORING */}
+
+          <section className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
+            {/* SECTION HEADER */}
+
+            <div className="border-b border-slate-800 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <ShieldAlert
+                      size={20}
+                      className="text-orange-400"
+                    />
+
+                    <h3 className="font-semibold text-white">
+                      Threat Monitoring
+                    </h3>
+                  </div>
+
+                  <p className="mt-2 text-xs text-slate-500">
+                    Persistently detected security threats from the
+                    AegisOps threat detection engine.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => void loadThreatHistory(true)}
+                  disabled={threatRefreshing}
+                  className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-300 transition hover:border-orange-500/40 hover:text-orange-400 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    size={15}
+                    className={
+                      threatRefreshing ? "animate-spin" : ""
+                    }
+                  />
+
+                  Refresh Threats
+                </button>
+              </div>
+            </div>
+
+            {/* THREAT METRICS */}
+
+            <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
+                <p className="text-xs text-slate-500">
+                  Total Threats
+                </p>
+
+                <p className="mt-3 text-2xl font-bold text-white">
+                  {formatNumber(threats.length)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-600">
+                  Saved threat records
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+                <p className="text-xs text-red-400">
+                  Critical Threats
+                </p>
+
+                <p className="mt-3 text-2xl font-bold text-red-400">
+                  {formatNumber(criticalThreats)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-600">
+                  Critical severity
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
+                <p className="text-xs text-orange-400">
+                  High Threats
+                </p>
+
+                <p className="mt-3 text-2xl font-bold text-orange-400">
+                  {formatNumber(highThreats)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-600">
+                  High severity
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+                <p className="text-xs text-amber-400">
+                  Medium / Low
+                </p>
+
+                <p className="mt-3 text-2xl font-bold text-amber-400">
+                  {formatNumber(mediumThreats + lowThreats)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-600">
+                  Combined severity
+                </p>
+              </div>
+            </div>
+
+            {/* SEVERITY FILTER */}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-800 px-5 py-4">
+              <div>
+                <p className="text-sm font-medium text-white">
+                  Threat History
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  {filteredThreats.length} records displayed
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <label
+                  htmlFor="severityFilter"
+                  className="text-xs text-slate-400"
+                >
+                  Severity
+                </label>
+
+                <select
+                  id="severityFilter"
+                  value={severityFilter}
+                  onChange={(event) =>
+                    setSeverityFilter(
+                      event.target.value as ThreatSeverity | "ALL"
+                    )
+                  }
+                  className="rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2 text-sm text-slate-300 outline-none focus:border-orange-500"
+                >
+                  <option value="ALL">All Severities</option>
+                  <option value="CRITICAL">Critical</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
+                </select>
+              </div>
+            </div>
+
+            {/* THREAT ERROR */}
+
+            {threatError && (
+              <div className="m-5 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+                <p className="text-sm font-medium text-red-400">
+                  Threat history loading failed
+                </p>
+
+                <p className="mt-2 break-words text-xs text-slate-400">
+                  {threatError}
+                </p>
+              </div>
+            )}
+
+            {/* THREAT TABLE */}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left">
+                <thead className="bg-[#0b111d]">
+                  <tr className="text-xs uppercase tracking-wider text-slate-500">
+                    <th className="px-5 py-4 font-medium">
+                      Threat ID
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Flow ID
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Rule ID
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Threat Type
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Severity
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Description
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
+                      Detected At
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-800/70">
+                  {threatLoading ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-5 py-12 text-center"
+                      >
+                        <LoaderCircle
+                          className="mx-auto animate-spin text-orange-400"
+                          size={24}
+                        />
+
+                        <p className="mt-3 text-sm text-slate-500">
+                          Loading threat history...
+                        </p>
+                      </td>
+                    </tr>
+                  ) : filteredThreats.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-5 py-12 text-center"
+                      >
+                        <ShieldCheck
+                          className="mx-auto text-slate-600"
+                          size={26}
+                        />
+
+                        <p className="mt-3 text-sm text-slate-400">
+                          No threats found
+                        </p>
+
+                        <p className="mt-1 text-xs text-slate-600">
+                          Try another severity filter or refresh.
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredThreats.map((threat) => (
+                      <tr
+                        key={threat.id}
+                        className="transition hover:bg-slate-800/30"
+                      >
+                        <td className="px-5 py-4 text-sm font-medium text-orange-400">
+                          #{threat.id}
+                        </td>
+
+                        <td className="px-5 py-4 text-sm text-cyan-400">
+                          #{threat.flow_id}
+                        </td>
+
+                        <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                          {threat.rule_id}
+                        </td>
+
+                        <td className="px-5 py-4 text-sm text-slate-300">
+                          {threat.threat_type}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <span
+                            className={`rounded-md border px-2 py-1 text-xs font-semibold ${getSeverityColor(
+                              threat.severity
+                            )}`}
+                          >
+                            {threat.severity}
+                          </span>
+                        </td>
+
+                        <td className="max-w-xs px-5 py-4 text-xs text-slate-400">
+                          {threat.description}
+                        </td>
+
+                        <td className="px-5 py-4 text-xs text-slate-500">
+                          <div className="flex items-center gap-2">
+                            <Clock3 size={13} />
+
+                            {formatTimestamp(threat.detected_at)}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
 

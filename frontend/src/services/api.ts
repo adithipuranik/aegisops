@@ -1,4 +1,3 @@
-
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
@@ -34,6 +33,28 @@ export interface NetworkFlowFilters {
   limit?: number;
 }
 
+export type ThreatSeverity =
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
+
+export interface ThreatHistoryRecord {
+  id: number;
+  flow_id: number;
+  rule_id: string;
+  threat_type: string;
+  severity: ThreatSeverity;
+  description: string;
+  detected_at: string;
+}
+
+export interface ThreatHistoryResponse {
+  total_records: number;
+  returned_records: number;
+  threat_history: ThreatHistoryRecord[];
+}
+
 async function fetchFromAPI<T>(
   endpoint: string
 ): Promise<T> {
@@ -64,10 +85,7 @@ export async function getNetworkFlows(
   }
 
   if (filters.destination_ip) {
-    params.append(
-      "destination_ip",
-      filters.destination_ip
-    );
+    params.append("destination_ip", filters.destination_ip);
   }
 
   params.append("skip", String(filters.skip ?? 0));
@@ -81,5 +99,23 @@ export async function getNetworkFlows(
 export async function getNetworkFlowStats(): Promise<NetworkFlowStats> {
   return fetchFromAPI<NetworkFlowStats>(
     "/api/v1/network-flows/stats"
+  );
+}
+
+export async function getThreatHistory(
+  severity?: ThreatSeverity
+): Promise<ThreatHistoryResponse> {
+  const params = new URLSearchParams();
+
+  if (severity) {
+    params.append("severity", severity);
+  }
+
+  const queryString = params.toString();
+
+  return fetchFromAPI<ThreatHistoryResponse>(
+    `/api/v1/threat-detection/history${
+      queryString ? `?${queryString}` : ""
+    }`
   );
 }
