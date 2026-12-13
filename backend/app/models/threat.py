@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 
 from sqlalchemy import (
@@ -30,6 +29,13 @@ class Threat(Base):
     threat_type = Column(String(100), nullable=False)
 
     severity = Column(String(20), nullable=False)
+
+    # Numerical risk score ranging from 0 to 100
+    risk_score = Column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
 
     description = Column(Text, nullable=False)
 

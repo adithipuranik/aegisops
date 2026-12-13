@@ -4,6 +4,7 @@ import {
   Activity,
   AlertCircle,
   ArrowDownToLine,
+  BarChart3,
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -27,6 +28,13 @@ import {
   getNetworkFlows,
   getNetworkFlowStats,
   getThreatHistory,
+  getThreatSeverityAnalytics,
+  getThreatRuleAnalytics,
+  getThreatTrendAnalytics,
+  downloadThreatHistoryCSV,
+  type ThreatSeverityAnalytics,
+  type ThreatRuleAnalyticsResponse,
+  type ThreatTrendAnalyticsResponse,
   type NetworkFlow,
   type NetworkFlowStats,
   type ThreatHistoryRecord,
@@ -155,6 +163,17 @@ export default function App() {
   const [severityFilter, setSeverityFilter] =
     useState<ThreatSeverity | "ALL">("ALL");
 
+  const [severityAnalytics, setSeverityAnalytics] =
+    useState<ThreatSeverityAnalytics | null>(null);
+  const [ruleAnalytics, setRuleAnalytics] =
+    useState<ThreatRuleAnalyticsResponse | null>(null);
+  const [trendAnalytics, setTrendAnalytics] =
+    useState<ThreatTrendAnalyticsResponse | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [csvDownloading, setCsvDownloading] = useState(false);
+  const [csvError, setCsvError] = useState("");
+
   const loadDashboard = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) {
@@ -233,6 +252,52 @@ export default function App() {
   useEffect(() => {
     void loadThreatHistory();
   }, [loadThreatHistory]);
+
+  const loadThreatAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    setAnalyticsError("");
+
+    try {
+      const [severityData, ruleData, trendData] = await Promise.all([
+        getThreatSeverityAnalytics(),
+        getThreatRuleAnalytics(),
+        getThreatTrendAnalytics(),
+      ]);
+
+      setSeverityAnalytics(severityData);
+      setRuleAnalytics(ruleData);
+      setTrendAnalytics(trendData);
+    } catch (err) {
+      setAnalyticsError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load threat analytics."
+      );
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadThreatAnalytics();
+  }, [loadThreatAnalytics]);
+
+  async function handleCSVExport() {
+    setCsvDownloading(true);
+    setCsvError("");
+
+    try {
+      await downloadThreatHistoryCSV();
+    } catch (err) {
+      setCsvError(
+        err instanceof Error
+          ? err.message
+          : "Unable to export threat history."
+      );
+    } finally {
+      setCsvDownloading(false);
+    }
+  }
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -910,6 +975,138 @@ export default function App() {
               </div>
             </div>
 
+            {/* THREAT ANALYTICS AND CSV EXPORT */}
+
+            <section className="border-b border-slate-800 p-5">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 size={19} className="text-cyan-400" />
+                    <h3 className="font-semibold text-white">Threat Analytics</h3>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Aggregated severity, detection-rule, and daily trend statistics.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => void handleCSVExport()}
+                  disabled={csvDownloading}
+                  className="flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-4 py-2.5 text-sm text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-50"
+                >
+                  <ArrowDownToLine size={15} />
+                  {csvDownloading ? "Preparing CSV..." : "Export Threat History CSV"}
+                </button>
+              </div>
+
+              {analyticsError && (
+                <div className="mb-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-300">
+                  Analytics loading failed: {analyticsError}
+                </div>
+              )}
+
+              {csvError && (
+                <div className="mb-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-300">
+                  CSV export failed: {csvError}
+                </div>
+              )}
+
+              {analyticsLoading ? (
+                <div className="flex items-center justify-center rounded-lg border border-slate-800 bg-[#0b111d] p-8">
+                  <LoaderCircle size={20} className="animate-spin text-cyan-400" />
+                  <span className="ml-3 text-sm text-slate-500">Loading analytics...</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
+                    <h4 className="text-sm font-medium text-white">Severity Distribution</h4>
+                    <div className="mt-4 space-y-3">
+                      {(["CRITICAL", "HIGH", "MEDIUM", "LOW"] as ThreatSeverity[]).map((level) => {
+                        const count = severityAnalytics?.severity_counts?.[level] ?? 0;
+                        const total = Object.values(severityAnalytics?.severity_counts ?? {}).reduce((sum, value) => sum + value, 0);
+                        const percentage = total > 0 ? (count / total) * 100 : 0;
+                        return (
+                          <div key={level}>
+                            <div className="mb-1 flex items-center justify-between text-xs">
+                              <span className={level === "CRITICAL" ? "text-red-400" : level === "HIGH" ? "text-orange-400" : level === "MEDIUM" ? "text-amber-400" : "text-blue-400"}>{level}</span>
+                              <span className="text-slate-400">{formatNumber(count)} · {percentage.toFixed(1)}%</span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+                              <div className={`h-full rounded-full ${level === "CRITICAL" ? "bg-red-500" : level === "HIGH" ? "bg-orange-500" : level === "MEDIUM" ? "bg-amber-500" : "bg-blue-500"}`} style={{ width: `${percentage}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4">
+                      <div>
+                        <p className="text-xs text-slate-500">Average Risk Score</p>
+                        <p className="mt-1 text-xl font-semibold text-cyan-300">{(severityAnalytics?.average_risk_score ?? 0).toFixed(1)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Maximum Risk Score</p>
+                        <p className="mt-1 text-xl font-semibold text-orange-300">{formatNumber(severityAnalytics?.maximum_risk_score ?? 0)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
+                    <h4 className="text-sm font-medium text-white">Detection Rule Statistics</h4>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full min-w-[280px] text-left">
+                        <thead>
+                          <tr className="text-[11px] uppercase tracking-wider text-slate-500">
+                            <th className="pb-3 pr-3 font-medium">Rule</th>
+                            <th className="pb-3 pr-3 font-medium">Count</th>
+                            <th className="pb-3 font-medium">Avg Risk</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70">
+                          {(ruleAnalytics?.rule_statistics ?? []).map((rule) => (
+                            <tr key={rule.rule_id}>
+                              <td className="py-3 pr-3 font-mono text-xs text-cyan-300">{rule.rule_id}</td>
+                              <td className="py-3 pr-3 text-sm text-slate-300">{formatNumber(rule.total_detections)}</td>
+                              <td className="py-3 text-sm text-slate-300">{rule.average_risk_score.toFixed(1)}</td>
+                            </tr>
+                          ))}
+                          {(ruleAnalytics?.rule_statistics ?? []).length === 0 && (
+                            <tr><td colSpan={3} className="py-6 text-center text-xs text-slate-500">No rule statistics available.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
+                    <h4 className="text-sm font-medium text-white">Daily Threat Trends</h4>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full min-w-[280px] text-left">
+                        <thead>
+                          <tr className="text-[11px] uppercase tracking-wider text-slate-500">
+                            <th className="pb-3 pr-3 font-medium">Date</th>
+                            <th className="pb-3 pr-3 font-medium">Threats</th>
+                            <th className="pb-3 font-medium">High/Critical</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70">
+                          {(trendAnalytics?.daily_trends ?? []).slice(-7).map((trend) => (
+                            <tr key={trend.date}>
+                              <td className="py-3 pr-3 text-xs text-slate-400">{trend.date}</td>
+                              <td className="py-3 pr-3 text-sm text-white">{formatNumber(trend.total_threats)}</td>
+                              <td className="py-3 text-sm text-orange-300">{formatNumber(trend.HIGH + trend.CRITICAL)}</td>
+                            </tr>
+                          ))}
+                          {(trendAnalytics?.daily_trends ?? []).length === 0 && (
+                            <tr><td colSpan={3} className="py-6 text-center text-xs text-slate-500">No trend data available.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
             {/* SEVERITY FILTER */}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-800 px-5 py-4">
@@ -991,6 +1188,10 @@ export default function App() {
                     </th>
 
                     <th className="px-5 py-4 font-medium">
+                      Risk Score
+                    </th>
+
+                    <th className="px-5 py-4 font-medium">
                       Description
                     </th>
 
@@ -1004,7 +1205,7 @@ export default function App() {
                   {threatLoading ? (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className="px-5 py-12 text-center"
                       >
                         <LoaderCircle
@@ -1020,7 +1221,7 @@ export default function App() {
                   ) : filteredThreats.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className="px-5 py-12 text-center"
                       >
                         <ShieldCheck
@@ -1066,6 +1267,12 @@ export default function App() {
                             )}`}
                           >
                             {threat.severity}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <span className={`rounded-md border px-2 py-1 text-xs font-semibold ${(threat.risk_score ?? 0) >= 80 ? "border-red-500/30 bg-red-500/10 text-red-400" : (threat.risk_score ?? 0) >= 55 ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : "border-blue-500/30 bg-blue-500/10 text-blue-400"}`}>
+                            {threat.risk_score ?? 0}/100
                           </span>
                         </td>
 
