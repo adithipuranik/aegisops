@@ -234,3 +234,5 @@ __pycache__/
 .venv/
 # Local database files
 *.db
+
+ml_models/*.joblib

@@ -5,7 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.health import router as health_router
 from app.api.network_flows import router as network_flows_router
 from app.api.threat_detection import router as threat_detection_router
+from app.api.flow_ingestion import router as flow_ingestion_router
 from app.core.config import settings
+from app.api.anomaly_detection import router as anomaly_detection_router
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -32,22 +35,30 @@ def root():
         "status": "running",
     }
 
-# Health API
 app.include_router(
     health_router,
     prefix=settings.API_V1_PREFIX,
 )
 
-# Network Flows API
 app.include_router(
     network_flows_router,
     prefix=f"{settings.API_V1_PREFIX}/network-flows",
     tags=["Network Flows"],
 )
 
-# Threat Detection API
 app.include_router(
     threat_detection_router,
     prefix=f"{settings.API_V1_PREFIX}/threat-detection",
     tags=["Threat Detection"],
+)
+
+app.include_router(
+    flow_ingestion_router,
+    prefix=f"{settings.API_V1_PREFIX}/flow-ingestion",
+    tags=["Flow Ingestion"],
+)
+app.include_router(
+    anomaly_detection_router,
+    prefix=f"{settings.API_V1_PREFIX}/anomaly-detection",
+    tags=["ML Anomaly Detection"],
 )

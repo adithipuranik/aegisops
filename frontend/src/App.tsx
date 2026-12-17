@@ -1,4 +1,4 @@
-
+import MLAnomalyPanel from "./components/MLAnomalyPanel";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -577,6 +577,7 @@ export default function App() {
               </div>
             </div>
           </section>
+          <MLAnomalyPanel />
 
           {/* NETWORK FLOWS TABLE */}
 

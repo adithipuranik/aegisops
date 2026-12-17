@@ -1,3 +1,4 @@
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
@@ -90,8 +91,51 @@ export interface ThreatTrendAnalyticsResponse {
   daily_trends: ThreatTrendAnalyticsRecord[];
 }
 
-async function fetchFromAPI<T>(endpoint: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`);
+export interface AnomalyModelStatus {
+  model_available: boolean;
+  model?: string;
+  training_samples?: number;
+  contamination?: number;
+  trained_at?: string;
+  message?: string;
+}
+
+export interface AnomalyTrainingResponse {
+  message: string;
+  model: string;
+  training_samples: number;
+  contamination: number;
+  model_path: string;
+  trained_at: string;
+}
+
+export interface AnomalyResult {
+  flow_id: number;
+  source_ip: string;
+  destination_ip: string;
+  protocol: string;
+  prediction: "ANOMALY" | "NORMAL";
+  anomaly_score: number;
+}
+
+export interface AnomalyAnalysisResponse {
+  model: string;
+  total_flows_analyzed: number;
+  total_anomalies_detected: number;
+  total_normal_flows: number;
+  contamination: number;
+  model_trained_at: string;
+  results: AnomalyResult[];
+}
+
+async function fetchFromAPI<T>(
+  endpoint: string,
+  options?: RequestInit
+): Promise<T> {
+  const response = await fetch(
+    `${API_BASE_URL}${endpoint}`,
+    options
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -108,7 +152,9 @@ export async function getNetworkFlows(
 
   if (filters.protocol) params.append("protocol", filters.protocol);
   if (filters.source_ip) params.append("source_ip", filters.source_ip);
-  if (filters.destination_ip) params.append("destination_ip", filters.destination_ip);
+  if (filters.destination_ip) {
+    params.append("destination_ip", filters.destination_ip);
+  }
 
   params.append("skip", String(filters.skip ?? 0));
   params.append("limit", String(filters.limit ?? 100));
@@ -119,14 +165,18 @@ export async function getNetworkFlows(
 }
 
 export async function getNetworkFlowStats(): Promise<NetworkFlowStats> {
-  return fetchFromAPI<NetworkFlowStats>("/api/v1/network-flows/stats");
+  return fetchFromAPI<NetworkFlowStats>(
+    "/api/v1/network-flows/stats"
+  );
 }
 
 export async function getThreatHistory(
   severity?: ThreatSeverity
 ): Promise<ThreatHistoryResponse> {
   const params = new URLSearchParams();
+
   if (severity) params.append("severity", severity);
+
   const queryString = params.toString();
 
   return fetchFromAPI<ThreatHistoryResponse>(
@@ -165,10 +215,36 @@ export async function downloadThreatHistoryCSV(): Promise<void> {
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
+
   link.href = objectUrl;
   link.download = "aegisops_threat_history.csv";
+
   document.body.appendChild(link);
   link.click();
   link.remove();
+
   URL.revokeObjectURL(objectUrl);
+}
+
+// ML ANOMALY DETECTION API
+
+export async function getAnomalyModelStatus(): Promise<AnomalyModelStatus> {
+  return fetchFromAPI<AnomalyModelStatus>(
+    "/api/v1/anomaly-detection/status"
+  );
+}
+
+export async function trainAnomalyModel(
+  contamination = 0.05
+): Promise<AnomalyTrainingResponse> {
+  return fetchFromAPI<AnomalyTrainingResponse>(
+    `/api/v1/anomaly-detection/train?contamination=${contamination}`,
+    { method: "POST" }
+  );
+}
+
+export async function analyzeNetworkAnomalies(): Promise<AnomalyAnalysisResponse> {
+  return fetchFromAPI<AnomalyAnalysisResponse>(
+    "/api/v1/anomaly-detection/analyze"
+  );
 }

@@ -201,3 +201,65 @@ The objective of AegisOps is to develop a network security intelligence platform
 ## License
 
 This project is currently under development.
+## Machine Learning-Based Anomaly Detection
+
+AegisOps uses the Isolation Forest algorithm from Scikit-learn to identify unusual patterns in network traffic.
+
+### How It Works
+
+1. Network flow records are retrieved from the database.
+2. Relevant traffic features are extracted, including source port, destination port, flow duration, packet count, byte count, and protocol.
+3. The Isolation Forest model is trained using the extracted features.
+4. The trained model is saved using Joblib for future analysis.
+5. New analysis requests use the saved model to classify network flows as ANOMALY or NORMAL.
+
+### Model Configuration
+
+- Algorithm: Isolation Forest
+- Library: Scikit-learn
+- Number of estimators: 100
+- Random state: 42
+- Default contamination: 0.05 (5%)
+- Minimum training records: 5
+
+### ML API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/anomaly-detection/status` | Checks model availability and training information |
+| POST | `/api/v1/anomaly-detection/train` | Trains and saves the anomaly detection model |
+| GET | `/api/v1/anomaly-detection/analyze` | Analyzes stored network flows |
+
+### Anomaly Detection Results
+
+The analysis returns:
+- Total flows analyzed
+- Total anomalies detected
+- Total normal flows
+- Prediction for each flow
+- Anomaly score for each flow
+
+Anomaly scores are model decision values, not probabilities.
+
+**Important:** An anomaly indicates unusual network behaviour. It does not independently confirm a cyberattack. The model's output should be investigated alongside rule-based detections and other security evidence.
+
+### Model Storage
+
+The trained model is saved at:
+
+`ml_models/isolation_forest.joblib`
+
+Generated model files are excluded from Git using `.gitignore`.
+
+### Testing
+
+The backend automated test suite includes:
+
+- Anomaly detection and model training tests
+- Network flow ingestion tests
+- Threat detection and analytics tests
+- CSV export tests
+
+Latest verification:
+- Backend: 16 tests passed
+- Frontend: Production build completed successfully
