@@ -1,19 +1,452 @@
+
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "Aptos", Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  color: #303a32;
+  background: #f4f1e9;
+
+  --page: #f4f1e9;
+  --surface: #fffdf8;
+  --surface-soft: #eeeae0;
+  --ink: #303a32;
+  --muted: #85877e;
+  --line: #dedbd0;
+  --forest: #294638;
+  --forest-dark: #20382d;
+  --terracotta: #b85f43;
+  --gold: #bd9651;
+  --olive: #75866a;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  color: #fffdf8;
+  background: var(--forest);
+}
+
+/* Main backgrounds */
+
+[class~="bg-[#070b14]"],
+[class~="bg-[#0b111d]"],
+[class~="bg-slate-900/70"],
+[class~="bg-slate-900/60"],
+[class~="bg-slate-900"] {
+  background-color: var(--surface) !important;
+}
+
+/* Borders */
+
+[class~="border-slate-800"],
+[class~="border-slate-800/70"],
+[class~="border-slate-700"] {
+  border-color: var(--line) !important;
+}
+
+/* Typography */
+
+[class~="text-white"] {
+  color: var(--ink) !important;
+}
+
+[class~="text-slate-200"],
+[class~="text-slate-300"] {
+  color: #485249 !important;
+}
+
+[class~="text-slate-400"] {
+  color: #74796f !important;
+}
+
+[class~="text-slate-500"] {
+  color: var(--muted) !important;
+}
+
+[class~="text-slate-600"] {
+  color: #99998e !important;
+}
+
+/* Primary accent: forest green */
+
+[class~="text-cyan-400"],
+[class~="text-cyan-300"] {
+  color: var(--forest) !important;
+}
+
+[class~="bg-cyan-500"] {
+  background-color: var(--forest) !important;
+  color: #fffdf8 !important;
+}
+
+[class~="bg-cyan-500/10"],
+[class~="bg-cyan-500/5"],
+[class~="bg-cyan-500/20"] {
+  background-color: #e7eee7 !important;
+}
+
+[class~="border-cyan-500/20"],
+[class~="border-cyan-500/30"] {
+  border-color: #c8d6c9 !important;
+}
+
+[class~="border-cyan-500/40"] {
+  border-color: var(--forest) !important;
+}
+
+/* Secondary accent: terracotta */
+
+[class~="text-purple-400"],
+[class~="text-purple-300"] {
+  color: var(--terracotta) !important;
+}
+
+[class~="bg-purple-500"] {
+  background-color: var(--terracotta) !important;
+}
+
+[class~="bg-purple-500/10"] {
+  background-color: #f5e9e2 !important;
+}
+
+[class~="border-purple-500/30"] {
+  border-color: #e6c9bb !important;
+}
+
+/* Green status colours */
+
+[class~="text-emerald-400"],
+[class~="text-emerald-300"] {
+  color: #58754e !important;
+}
+
+[class~="bg-emerald-500/5"],
+[class~="bg-emerald-500/10"] {
+  background-color: #eaf0e5 !important;
+}
+
+[class~="border-emerald-500/20"],
+[class~="border-emerald-500/30"] {
+  border-color: #cfddc5 !important;
+}
+
+/* Threat severity colours */
+
+[class~="text-red-400"] {
+  color: #b34e42 !important;
+}
+
+[class~="bg-red-500/5"],
+[class~="bg-red-500/10"] {
+  background-color: #f7e8e3 !important;
+}
+
+[class~="border-red-500/20"],
+[class~="border-red-500/30"] {
+  border-color: #e9c9c0 !important;
+}
+
+[class~="text-orange-400"] {
+  color: #b85f43 !important;
+}
+
+[class~="bg-orange-500/10"] {
+  background-color: #f5e8df !important;
+}
+
+[class~="border-orange-500/30"] {
+  border-color: #e6c9bb !important;
+}
+
+[class~="text-amber-400"] {
+  color: #997536 !important;
+}
+
+[class~="bg-amber-500/5"],
+[class~="bg-amber-500/10"] {
+  background-color: #f4eedf !important;
+}
+
+[class~="border-amber-500/20"],
+[class~="border-amber-500/30"] {
+  border-color: #e5d7b5 !important;
+}
+
+/* Sidebar: intentional dark green contrast */
+
+aside {
+  background-color: var(--forest-dark) !important;
+  border-color: #344d40 !important;
+}
+
+aside [class~="text-white"] {
+  color: #fffdf8 !important;
+}
+
+aside [class~="text-slate-200"],
+aside [class~="text-slate-300"],
+aside [class~="text-slate-400"],
+aside [class~="text-slate-500"] {
+  color: #c2cec4 !important;
+}
+
+aside [class~="text-slate-600"] {
+  color: #91a395 !important;
+}
+
+aside [class~="border-slate-800"] {
+  border-color: #405548 !important;
+}
+
+aside [class~="bg-slate-900/60"] {
+  background-color: #2b4436 !important;
+}
+
+aside [class~="bg-cyan-500/10"] {
+  background-color: #3a5947 !important;
+}
+
+aside [class~="text-cyan-400"] {
+  color: #d5c18d !important;
+}
+
+/* Buttons and controls */
+
+button,
+select,
+input {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
+[class~="hover:bg-cyan-400"]:hover,
+[class~="hover:bg-purple-400"]:hover {
+  filter: brightness(1.08);
+}
+
+[class~="focus:border-cyan-500"]:focus {
+  border-color: var(--forest) !important;
+}
+
+/* Tables */
+
+table {
+  border-collapse: collapse;
+}
+
+thead {
+  background-color: var(--surface-soft) !important;
+}
+
+tbody tr {
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background-color: #f3f0e8;
+}
+
+th {
+  color: #777a70;
+  font-weight: 600;
+}
+
+td {
+  color: #485249;
+}
+
+/* Panels */
+
+section.rounded-xl {
+  box-shadow: 0 2px 8px rgb(48 58 50 / 3%);
+}
+
+.rounded-xl {
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
+}
+
+/* ==========================================
+   AEGISOPS — DASHBOARD LAYOUT POLISH
+   Forest Green + Warm Ivory
+========================================== */
+
+:root {
+  --aegis-forest: #263b32;
+  --aegis-forest-light: #344e41;
+  --aegis-ivory: #f4f1e9;
+  --aegis-surface: #fffdf8;
+  --aegis-charcoal: #303a32;
+  --aegis-muted: #85877e;
+  --aegis-border: #e3dfd5;
+  --aegis-terracotta: #b85f43;
+  --aegis-gold: #bd9651;
+}
+
+/* Main application background */
+body {
+  background: var(--aegis-ivory);
+  color: var(--aegis-charcoal);
+}
+
+/* Main application layout */
+#root {
+  min-height: 100vh;
+}
+
+#root > div {
+  min-height: 100vh;
+}
+
+/* Forest-green sidebar */
+aside {
+  background: var(--aegis-forest) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f7f4eb;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* Sidebar logo */
+aside h1 {
+  color: #fffdf5 !important;
+  letter-spacing: -0.04em;
+}
+
+aside p {
+  color: #b8c5b8 !important;
+}
+
+/* Sidebar navigation */
+aside nav > div {
+  color: #d0d8ce !important;
+  border-color: transparent !important;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+aside nav > div:first-child {
+  background: rgba(233, 228, 216, 0.14) !important;
+  border: 1px solid rgba(233, 228, 216, 0.16) !important;
+  color: #fffdf5 !important;
+}
+
+aside nav > div:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fffdf5 !important;
+}
+
+/* Sidebar connection panel */
+aside > div:last-child {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 14px;
+}
+
+/* Ivory workspace */
+main {
+  background: var(--aegis-ivory) !important;
+  color: var(--aegis-charcoal);
+  min-width: 0;
+}
+
+/* Dashboard headings */
+main h2,
+main h3,
+main h4 {
+  color: var(--aegis-charcoal) !important;
+  letter-spacing: -0.025em;
+}
+
+/* Header */
+main header {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--aegis-border);
+}
+
+/* Dashboard surfaces */
+main section {
+  border-color: var(--aegis-border) !important;
+}
+
+/* Smooth card appearance */
+main section > div,
+main section article {
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+/* Responsive workspace spacing */
+@media (min-width: 1024px) {
+  main {
+    padding: 2.25rem 2.5rem !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  main {
+    padding: 1.25rem !important;
+  }
+}
+
+/* Cleaner scrollbar */
+aside,
+main,
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #b8b2a5 transparent;
+}
+
+/* Accessible keyboard focus */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--aegis-gold);
+  outline-offset: 3px;
 }

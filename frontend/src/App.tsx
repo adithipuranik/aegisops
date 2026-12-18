@@ -1,5 +1,7 @@
 import MLAnomalyPanel from "./components/MLAnomalyPanel";
 import { useCallback, useEffect, useState } from "react";
+import ThreatAnalytics from "./components/ThreatAnalytics";
+import ProtocolDistribution from "./components/ProtocolDistribution";
 import {
   Activity,
   AlertCircle,
@@ -151,6 +153,7 @@ export default function App() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [error, setError] = useState("");
 
   const [skip, setSkip] = useState(0);
@@ -360,68 +363,153 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-200">
-      <div className="flex min-h-screen">
+      <div className="flex min-h-screen flex-col lg:flex-row">
         {/* SIDEBAR */}
 
-        <aside className="hidden w-64 shrink-0 border-r border-slate-800 bg-[#0b111d] p-5 lg:flex lg:flex-col">
+                {/* MOBILE HEADER */}
+
+        <div className="flex items-center justify-between border-b border-[#ded8ca] bg-[#263b32] px-5 py-4 lg:hidden">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-cyan-500/10 p-2.5">
-              <Shield className="text-cyan-400" size={25} />
+            <div className="rounded-xl bg-white/10 p-2">
+              <Shield className="text-[#e9e4d8]" size={23} />
             </div>
 
             <div>
-              <h1 className="text-lg font-bold tracking-wide text-white">
+              <h1 className="text-lg font-bold tracking-wide text-[#f4f1e9]">
                 AegisOps
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#c4c9bd]">
                 Network Security Platform
               </p>
             </div>
           </div>
 
-          <div className="mt-10">
-            <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-slate-600">
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="rounded-lg border border-white/20 px-3 py-2 text-sm font-medium text-[#f4f1e9] transition hover:bg-white/10"
+          >
+            {mobileMenuOpen ? "Close ✕" : "Menu ☰"}
+          </button>
+        </div>
+
+        {/* MOBILE NAVIGATION */}
+
+        {mobileMenuOpen && (
+          <div className="border-b border-[#ded8ca] bg-[#263b32] p-5 lg:hidden">
+            <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-widest text-[#b9c3b8]">
               Workspace
             </p>
 
             <nav className="space-y-2">
-              <div className="flex items-center gap-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-3 text-cyan-400">
+              <div className="flex items-center gap-3 rounded-lg border border-white/20 bg-white/10 px-3 py-3 text-[#f4f1e9]">
                 <LayoutDashboard size={18} />
                 <span className="text-sm font-medium">
                   Security Overview
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
                 <Network size={18} />
                 <span className="text-sm">Network Traffic</span>
               </div>
 
-              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
                 <ShieldCheck size={18} />
                 <span className="text-sm">Threat Detection</span>
               </div>
 
-              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-500">
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
+                <Database size={18} />
+                <span className="text-sm">Data Sources</span>
+              </div>
+            </nav>
+
+            <div className="mt-5 rounded-xl border border-white/15 bg-white/5 p-4">
+              <div className="flex items-center gap-2">
+                <CircleDot
+                  size={10}
+                  className="fill-emerald-400 text-emerald-400"
+                />
+                <span className="text-xs font-medium text-[#d5dfd2]">
+                  Backend Connection
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs text-[#c4c9bd]">
+                FastAPI · SQLite
+              </p>
+
+              <p className="mt-1 text-xs text-[#aab5a9]">
+                Local development environment
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* DESKTOP SIDEBAR */}
+
+        <aside className="hidden w-64 shrink-0 border-r border-[#ded8ca] bg-[#263b32] p-5 lg:flex lg:flex-col">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-white/10 p-2.5">
+              <Shield className="text-[#e9e4d8]" size={25} />
+            </div>
+
+            <div>
+              <h1 className="text-lg font-bold tracking-wide text-[#f4f1e9]">
+                AegisOps
+              </h1>
+              <p className="text-xs text-[#c4c9bd]">
+                Network Security Platform
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10">
+            <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-[#aab5a9]">
+              Workspace
+            </p>
+
+            <nav className="space-y-2">
+              <div className="flex items-center gap-3 rounded-lg border border-white/20 bg-white/10 px-3 py-3 text-[#f4f1e9]">
+                <LayoutDashboard size={18} />
+                <span className="text-sm font-medium">
+                  Security Overview
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
+                <Network size={18} />
+                <span className="text-sm">Network Traffic</span>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
+                <ShieldCheck size={18} />
+                <span className="text-sm">Threat Detection</span>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-[#c4c9bd]">
                 <Database size={18} />
                 <span className="text-sm">Data Sources</span>
               </div>
             </nav>
           </div>
 
-          <div className="mt-auto rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="mt-auto rounded-xl border border-white/15 bg-white/5 p-4">
             <div className="flex items-center gap-2">
-              <CircleDot size={10} className="fill-emerald-400 text-emerald-400" />
-              <span className="text-xs font-medium text-emerald-400">
+              <CircleDot
+                size={10}
+                className="fill-emerald-400 text-emerald-400"
+              />
+              <span className="text-xs font-medium text-[#d5dfd2]">
                 Backend Connection
               </span>
             </div>
 
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-[#c4c9bd]">
               FastAPI · SQLite
             </p>
 
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-[#aab5a9]">
               Local development environment
             </p>
           </div>
@@ -536,80 +624,43 @@ export default function App() {
             />
           </section>
 
-          {/* PROTOCOL SUMMARY */}
-
-          <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-white">
-                  Protocol Distribution
-                </h3>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Network flows grouped by protocol
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(stats.protocol_counts).map(
-                  ([name, count]) => (
-                    <div
-                      key={name}
-                      className={`rounded-lg border px-3 py-2 ${getProtocolColor(name)}`}
-                    >
-                      <span className="text-xs font-semibold">
-                        {name}
-                      </span>
-
-                      <span className="ml-2 text-sm font-bold">
-                        {count}
-                      </span>
-                    </div>
-                  )
-                )}
-
-                {Object.keys(stats.protocol_counts).length ===
-                  0 && (
-                  <span className="text-xs text-slate-500">
-                    No protocol data available
-                  </span>
-                )}
-              </div>
-            </div>
-          </section>
+          {/* PROTOCOL DISTRIBUTION */}
+          <ProtocolDistribution protocolCounts={stats.protocol_counts} />
           <MLAnomalyPanel />
 
+          
           {/* NETWORK FLOWS TABLE */}
-
-          <section className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
-            <div className="border-b border-slate-800 p-5">
+          <section className="mt-7 overflow-hidden rounded-2xl border border-[#ded8ca] bg-[#fffdf8] shadow-sm">
+            {/* HEADER */}
+            <div className="border-b border-[#e9e4d8] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-semibold text-white">
-                    Network Flow Records
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    Retrieved from the AegisOps backend
+                  <div className="flex items-center gap-2">
+                    <Network size={19} className="text-[#294638]" />
+                    <h3 className="text-base font-semibold text-[#303a32]">
+                      Network Flow Records
+                    </h3>
+                  </div>
+                  <p className="mt-1 text-xs text-[#89897e]">
+                    Inspect and filter recorded network connections.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Activity size={14} className="text-cyan-400" />
+                <div className="flex items-center gap-2 rounded-lg bg-[#edf1eb] px-3 py-2 text-xs font-medium text-[#294638]">
+                  <Activity size={14} />
                   {flows.length} records on this page
                 </div>
               </div>
 
               {/* FILTER FORM */}
-
               <form
                 onSubmit={applyFilters}
-                className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4"
+                className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
               >
                 <div>
                   <label
                     htmlFor="protocol"
-                    className="mb-2 block text-xs text-slate-400"
+                    className="mb-2 block text-xs font-medium text-[#626b61]"
                   >
                     Protocol
                   </label>
@@ -617,10 +668,8 @@ export default function App() {
                   <select
                     id="protocol"
                     value={protocol}
-                    onChange={(event) =>
-                      setProtocol(event.target.value)
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none focus:border-cyan-500"
+                    onChange={(event) => setProtocol(event.target.value)}
+                    className="w-full rounded-lg border border-[#ded8ca] bg-white px-3 py-2.5 text-sm text-[#303a32] outline-none transition focus:border-[#718879] focus:ring-2 focus:ring-[#718879]/15"
                   >
                     <option value="">All Protocols</option>
                     <option value="TCP">TCP</option>
@@ -632,7 +681,7 @@ export default function App() {
                 <div>
                   <label
                     htmlFor="sourceIP"
-                    className="mb-2 block text-xs text-slate-400"
+                    className="mb-2 block text-xs font-medium text-[#626b61]"
                   >
                     Source IP
                   </label>
@@ -640,18 +689,16 @@ export default function App() {
                   <input
                     id="sourceIP"
                     value={sourceIP}
-                    onChange={(event) =>
-                      setSourceIP(event.target.value)
-                    }
+                    onChange={(event) => setSourceIP(event.target.value)}
                     placeholder="192.168.1.10"
-                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none placeholder:text-slate-600 focus:border-cyan-500"
+                    className="w-full rounded-lg border border-[#ded8ca] bg-white px-3 py-2.5 text-sm text-[#303a32] outline-none transition placeholder:text-[#aaa698] focus:border-[#718879] focus:ring-2 focus:ring-[#718879]/15"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="destinationIP"
-                    className="mb-2 block text-xs text-slate-400"
+                    className="mb-2 block text-xs font-medium text-[#626b61]"
                   >
                     Destination IP
                   </label>
@@ -663,14 +710,14 @@ export default function App() {
                       setDestinationIP(event.target.value)
                     }
                     placeholder="8.8.8.8"
-                    className="w-full rounded-lg border border-slate-700 bg-[#0b111d] px-3 py-2.5 text-sm text-slate-300 outline-none placeholder:text-slate-600 focus:border-cyan-500"
+                    className="w-full rounded-lg border border-[#ded8ca] bg-white px-3 py-2.5 text-sm text-[#303a32] outline-none transition placeholder:text-[#aaa698] focus:border-[#718879] focus:ring-2 focus:ring-[#718879]/15"
                   />
                 </div>
 
                 <div className="flex items-end gap-2">
                   <button
                     type="submit"
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-[#07111c] transition hover:bg-cyan-400"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#294638] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#365b46]"
                   >
                     <Search size={15} />
                     Apply Filters
@@ -679,32 +726,34 @@ export default function App() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="rounded-lg border border-slate-700 px-3 py-2.5 text-sm text-slate-400 transition hover:text-white"
+                    className="rounded-lg border border-[#ded8ca] bg-white px-3 py-2.5 text-[#626b61] transition hover:bg-[#f1eee6] hover:text-[#294638]"
                     title="Clear filters"
+                    aria-label="Clear filters"
                   >
                     <Filter size={15} />
                   </button>
                 </div>
               </form>
 
+              {/* ACTIVE FILTERS */}
               {hasFilters && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#89897e]">
                   <span>Active filters:</span>
 
                   {appliedProtocol && (
-                    <span className="rounded bg-slate-800 px-2 py-1">
+                    <span className="rounded-md bg-[#edf1eb] px-2.5 py-1.5 font-medium text-[#294638]">
                       Protocol: {appliedProtocol}
                     </span>
                   )}
 
                   {appliedSourceIP && (
-                    <span className="rounded bg-slate-800 px-2 py-1">
+                    <span className="rounded-md bg-[#edf1eb] px-2.5 py-1.5 font-medium text-[#294638]">
                       Source: {appliedSourceIP}
                     </span>
                   )}
 
                   {appliedDestinationIP && (
-                    <span className="rounded bg-slate-800 px-2 py-1">
+                    <span className="rounded-md bg-[#edf1eb] px-2.5 py-1.5 font-medium text-[#294638]">
                       Destination: {appliedDestinationIP}
                     </span>
                   )}
@@ -713,74 +762,58 @@ export default function App() {
             </div>
 
             {/* TABLE */}
-
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left">
-                <thead className="bg-[#0b111d]">
-                  <tr className="text-xs uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-4 font-medium">
+              <table className="w-full min-w-[850px] text-left">
+                <thead className="bg-[#f3f0e8]">
+                  <tr className="text-[10px] uppercase tracking-[0.12em] text-[#858477]">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Flow ID
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Source IP
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Destination IP
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Protocol
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Duration
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Total Bytes
                     </th>
-
-                    <th className="px-5 py-4 font-medium">
+                    <th className="whitespace-nowrap px-4 py-4 font-semibold sm:px-5">
                       Timestamp
                     </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#eeeae1]">
                   {loading ? (
                     <tr>
-                      <td
-                        colSpan={7}
-                        className="px-5 py-12 text-center"
-                      >
+                      <td colSpan={7} className="px-5 py-14 text-center">
                         <LoaderCircle
-                          className="mx-auto animate-spin text-cyan-400"
-                          size={24}
+                          className="mx-auto animate-spin text-[#718879]"
+                          size={25}
                         />
-
-                        <p className="mt-3 text-sm text-slate-500">
+                        <p className="mt-3 text-sm text-[#89897e]">
                           Loading network flow data...
                         </p>
                       </td>
                     </tr>
                   ) : flows.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan={7}
-                        className="px-5 py-12 text-center"
-                      >
+                      <td colSpan={7} className="px-5 py-14 text-center">
                         <Search
-                          className="mx-auto text-slate-600"
-                          size={24}
+                          className="mx-auto text-[#aaa698]"
+                          size={25}
                         />
-
-                        <p className="mt-3 text-sm text-slate-400">
+                        <p className="mt-3 text-sm font-medium text-[#626b61]">
                           No network flows found
                         </p>
-
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-[#989588]">
                           Try changing or clearing your filters.
                         </p>
                       </td>
@@ -794,48 +827,50 @@ export default function App() {
                       return (
                         <tr
                           key={flow.id}
-                          className="transition hover:bg-slate-800/30"
+                          className="transition-colors hover:bg-[#f6f4ed]"
                         >
-                          <td className="px-5 py-4 text-sm font-medium text-cyan-400">
+                          <td className="whitespace-nowrap px-4 py-4 text-sm font-semibold text-[#294638] sm:px-5">
                             #{flow.id}
                           </td>
 
-                          <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                          <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-[#4d594f] sm:px-5">
                             {flow.source_ip}
                             {flow.source_port !== null && (
-                              <span className="text-slate-600">
+                              <span className="text-[#969487]">
                                 :{flow.source_port}
                               </span>
                             )}
                           </td>
 
-                          <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                          <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-[#4d594f] sm:px-5">
                             {flow.destination_ip}
                             {flow.destination_port !== null && (
-                              <span className="text-slate-600">
+                              <span className="text-[#969487]">
                                 :{flow.destination_port}
                               </span>
                             )}
                           </td>
 
-                          <td className="px-5 py-4">
+                          <td className="whitespace-nowrap px-4 py-4 sm:px-5">
                             <span
-                              className={`rounded-md border px-2 py-1 text-xs font-semibold ${getProtocolColor(flow.protocol)}`}
+                              className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold ${getProtocolColor(flow.protocol)}`}
                             >
                               {flow.protocol}
                             </span>
                           </td>
 
-                          <td className="px-5 py-4 text-sm text-slate-400">
+                          <td className="whitespace-nowrap px-4 py-4 text-sm tabular-nums text-[#626b61] sm:px-5">
                             {flow.flow_duration.toFixed(2)} s
                           </td>
 
-                          <td className="px-5 py-4 text-sm text-slate-400">
+                          <td className="whitespace-nowrap px-4 py-4 text-sm tabular-nums text-[#626b61] sm:px-5">
                             {formatBytes(totalBytes)}
                           </td>
 
-                          <td className="px-5 py-4 text-xs text-slate-500">
-                            {formatTimestamp(flow.timestamp)}
+                          <td className="whitespace-nowrap px-4 py-4 text-xs text-[#858477] sm:px-5">
+                            <span title={formatTimestamp(flow.timestamp)}>
+                              {formatTimestamp(flow.timestamp)}
+                            </span>
                           </td>
                         </tr>
                       );
@@ -846,9 +881,8 @@ export default function App() {
             </div>
 
             {/* PAGINATION */}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 p-4">
-              <p className="text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9e4d8] bg-[#faf8f2] px-5 py-4">
+              <p className="text-xs text-[#89897e]">
                 Showing {flows.length} records · Offset {skip}
               </p>
 
@@ -856,7 +890,7 @@ export default function App() {
                 <button
                   onClick={goToPreviousPage}
                   disabled={skip === 0 || loading}
-                  className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex items-center gap-2 rounded-lg border border-[#ded8ca] bg-white px-3 py-2 text-xs font-medium text-[#626b61] transition hover:border-[#718879] hover:text-[#294638] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ArrowLeft size={14} />
                   Previous
@@ -865,7 +899,7 @@ export default function App() {
                 <button
                   onClick={goToNextPage}
                   disabled={flows.length < limit || loading}
-                  className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex items-center gap-2 rounded-lg border border-[#ded8ca] bg-white px-3 py-2 text-xs font-medium text-[#626b61] transition hover:border-[#718879] hover:text-[#294638] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                   <ArrowRight size={14} />
@@ -1018,93 +1052,11 @@ export default function App() {
                   <span className="ml-3 text-sm text-slate-500">Loading analytics...</span>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
-                    <h4 className="text-sm font-medium text-white">Severity Distribution</h4>
-                    <div className="mt-4 space-y-3">
-                      {(["CRITICAL", "HIGH", "MEDIUM", "LOW"] as ThreatSeverity[]).map((level) => {
-                        const count = severityAnalytics?.severity_counts?.[level] ?? 0;
-                        const total = Object.values(severityAnalytics?.severity_counts ?? {}).reduce((sum, value) => sum + value, 0);
-                        const percentage = total > 0 ? (count / total) * 100 : 0;
-                        return (
-                          <div key={level}>
-                            <div className="mb-1 flex items-center justify-between text-xs">
-                              <span className={level === "CRITICAL" ? "text-red-400" : level === "HIGH" ? "text-orange-400" : level === "MEDIUM" ? "text-amber-400" : "text-blue-400"}>{level}</span>
-                              <span className="text-slate-400">{formatNumber(count)} · {percentage.toFixed(1)}%</span>
-                            </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                              <div className={`h-full rounded-full ${level === "CRITICAL" ? "bg-red-500" : level === "HIGH" ? "bg-orange-500" : level === "MEDIUM" ? "bg-amber-500" : "bg-blue-500"}`} style={{ width: `${percentage}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4">
-                      <div>
-                        <p className="text-xs text-slate-500">Average Risk Score</p>
-                        <p className="mt-1 text-xl font-semibold text-cyan-300">{(severityAnalytics?.average_risk_score ?? 0).toFixed(1)}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-500">Maximum Risk Score</p>
-                        <p className="mt-1 text-xl font-semibold text-orange-300">{formatNumber(severityAnalytics?.maximum_risk_score ?? 0)}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
-                    <h4 className="text-sm font-medium text-white">Detection Rule Statistics</h4>
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full min-w-[280px] text-left">
-                        <thead>
-                          <tr className="text-[11px] uppercase tracking-wider text-slate-500">
-                            <th className="pb-3 pr-3 font-medium">Rule</th>
-                            <th className="pb-3 pr-3 font-medium">Count</th>
-                            <th className="pb-3 font-medium">Avg Risk</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/70">
-                          {(ruleAnalytics?.rule_statistics ?? []).map((rule) => (
-                            <tr key={rule.rule_id}>
-                              <td className="py-3 pr-3 font-mono text-xs text-cyan-300">{rule.rule_id}</td>
-                              <td className="py-3 pr-3 text-sm text-slate-300">{formatNumber(rule.total_detections)}</td>
-                              <td className="py-3 text-sm text-slate-300">{rule.average_risk_score.toFixed(1)}</td>
-                            </tr>
-                          ))}
-                          {(ruleAnalytics?.rule_statistics ?? []).length === 0 && (
-                            <tr><td colSpan={3} className="py-6 text-center text-xs text-slate-500">No rule statistics available.</td></tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-4">
-                    <h4 className="text-sm font-medium text-white">Daily Threat Trends</h4>
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full min-w-[280px] text-left">
-                        <thead>
-                          <tr className="text-[11px] uppercase tracking-wider text-slate-500">
-                            <th className="pb-3 pr-3 font-medium">Date</th>
-                            <th className="pb-3 pr-3 font-medium">Threats</th>
-                            <th className="pb-3 font-medium">High/Critical</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/70">
-                          {(trendAnalytics?.daily_trends ?? []).slice(-7).map((trend) => (
-                            <tr key={trend.date}>
-                              <td className="py-3 pr-3 text-xs text-slate-400">{trend.date}</td>
-                              <td className="py-3 pr-3 text-sm text-white">{formatNumber(trend.total_threats)}</td>
-                              <td className="py-3 text-sm text-orange-300">{formatNumber(trend.HIGH + trend.CRITICAL)}</td>
-                            </tr>
-                          ))}
-                          {(trendAnalytics?.daily_trends ?? []).length === 0 && (
-                            <tr><td colSpan={3} className="py-6 text-center text-xs text-slate-500">No trend data available.</td></tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
+                                <ThreatAnalytics
+                  severityAnalytics={severityAnalytics}
+                  ruleAnalytics={ruleAnalytics}
+                  trendAnalytics={trendAnalytics}
+                />
               )}
             </section>
 
@@ -1164,77 +1116,45 @@ export default function App() {
 
             {/* THREAT TABLE */}
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left">
-                <thead className="bg-[#0b111d]">
-                  <tr className="text-xs uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-4 font-medium">
-                      Threat ID
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Flow ID
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Rule ID
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Threat Type
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Severity
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Risk Score
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Description
-                    </th>
-
-                    <th className="px-5 py-4 font-medium">
-                      Detected At
-                    </th>
+                        <div className="overflow-x-auto rounded-xl border border-[#e5dfd2]">
+              <table className="w-full min-w-[950px] text-left">
+                <thead className="bg-[#eee9de]">
+                  <tr className="text-xs uppercase tracking-wider text-[#77776b]">
+                    <th className="px-4 py-3 font-semibold">Threat ID</th>
+                    <th className="px-4 py-3 font-semibold">Flow ID</th>
+                    <th className="px-4 py-3 font-semibold">Rule ID</th>
+                    <th className="px-4 py-3 font-semibold">Threat Type</th>
+                    <th className="px-4 py-3 font-semibold">Severity</th>
+                    <th className="px-4 py-3 font-semibold">Risk Score</th>
+                    <th className="px-4 py-3 font-semibold">Description</th>
+                    <th className="px-4 py-3 font-semibold">Detected At</th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#eae4d8]">
                   {threatLoading ? (
                     <tr>
-                      <td
-                        colSpan={8}
-                        className="px-5 py-12 text-center"
-                      >
+                      <td colSpan={8} className="px-4 py-12 text-center">
                         <LoaderCircle
-                          className="mx-auto animate-spin text-orange-400"
+                          className="mx-auto animate-spin text-[#b85f43]"
                           size={24}
                         />
-
-                        <p className="mt-3 text-sm text-slate-500">
+                        <p className="mt-3 text-sm text-[#858276]">
                           Loading threat history...
                         </p>
                       </td>
                     </tr>
                   ) : filteredThreats.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan={8}
-                        className="px-5 py-12 text-center"
-                      >
+                      <td colSpan={8} className="px-4 py-12 text-center">
                         <ShieldCheck
-                          className="mx-auto text-slate-600"
+                          className="mx-auto text-[#829084]"
                           size={26}
                         />
-
-                        <p className="mt-3 text-sm text-slate-400">
+                        <p className="mt-3 text-sm font-medium text-[#4d594e]">
                           No threats found
                         </p>
-
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-[#969184]">
                           Try another severity filter or refresh.
                         </p>
                       </td>
@@ -1243,27 +1163,27 @@ export default function App() {
                     filteredThreats.map((threat) => (
                       <tr
                         key={threat.id}
-                        className="transition hover:bg-slate-800/30"
+                        className="transition-colors hover:bg-[#f0ece3]"
                       >
-                        <td className="px-5 py-4 text-sm font-medium text-orange-400">
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-[#b85f43]">
                           #{threat.id}
                         </td>
 
-                        <td className="px-5 py-4 text-sm text-cyan-400">
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-[#476b58]">
                           #{threat.flow_id}
                         </td>
 
-                        <td className="px-5 py-4 font-mono text-xs text-slate-300">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#62675d]">
                           {threat.rule_id}
                         </td>
 
-                        <td className="px-5 py-4 text-sm text-slate-300">
+                        <td className="px-4 py-3 text-sm font-medium text-[#39483d]">
                           {threat.threat_type}
                         </td>
 
-                        <td className="px-5 py-4">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <span
-                            className={`rounded-md border px-2 py-1 text-xs font-semibold ${getSeverityColor(
+                            className={`inline-flex rounded-md border px-2.5 py-1 text-[11px] font-bold ${getSeverityColor(
                               threat.severity
                             )}`}
                           >
@@ -1271,20 +1191,35 @@ export default function App() {
                           </span>
                         </td>
 
-                        <td className="px-5 py-4">
-                          <span className={`rounded-md border px-2 py-1 text-xs font-semibold ${(threat.risk_score ?? 0) >= 80 ? "border-red-500/30 bg-red-500/10 text-red-400" : (threat.risk_score ?? 0) >= 55 ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : "border-blue-500/30 bg-blue-500/10 text-blue-400"}`}>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                              (threat.risk_score ?? 0) >= 80
+                                ? "border-[#d9a69a] bg-[#f8e9e4] text-[#a94738]"
+                                : (threat.risk_score ?? 0) >= 55
+                                ? "border-[#dfc99e] bg-[#f6efdf] text-[#987438]"
+                                : "border-[#c7d4c8] bg-[#eaf0e9] text-[#476b58]"
+                            }`}
+                          >
                             {threat.risk_score ?? 0}/100
                           </span>
                         </td>
 
-                        <td className="max-w-xs px-5 py-4 text-xs text-slate-400">
-                          {threat.description}
+                        <td
+                          className="max-w-[240px] px-4 py-3 text-xs leading-relaxed text-[#77776b]"
+                          title={threat.description}
+                        >
+                          <p className="whitespace-normal break-words">
+                            {threat.description}
+                          </p>
                         </td>
 
-                        <td className="px-5 py-4 text-xs text-slate-500">
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-[#77776b]">
                           <div className="flex items-center gap-2">
-                            <Clock3 size={13} />
-
+                            <Clock3
+                              size={13}
+                              className="shrink-0 text-[#9b927f]"
+                            />
                             {formatTimestamp(threat.detected_at)}
                           </div>
                         </td>
@@ -1298,7 +1233,7 @@ export default function App() {
 
           {/* FOOTER */}
 
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-[#858276]">
             <p>AegisOps · AI-Powered Network Threat Detection</p>
 
             <div className="flex items-center gap-2">
