@@ -22,6 +22,10 @@ class NetworkFlowCreate(BaseModel):
     total_forward_bytes: int = Field(default=0, ge=0)
     total_backward_bytes: int = Field(default=0, ge=0)
 
+    # Optional capture timestamp. If omitted, the database
+    # uses its existing default timestamp.
+    timestamp: datetime | None = None
+
     @field_validator("source_ip", "destination_ip")
     @classmethod
     def validate_ip_address(cls, value: str) -> str:

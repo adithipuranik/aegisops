@@ -6,15 +6,12 @@ from app.schemas.network_flow import NetworkFlowCreate
 
 MAX_BATCH_SIZE = 1000
 
+
 def ingest_flow_batch(
     db: Session,
     flows: list[NetworkFlowCreate],
 ) -> dict:
-    """
-    Validate and persist a batch of network flows.
-
-    The batch is saved in a single database transaction.
-    """
+    """Validate and persist a batch of network flows."""
 
     if not flows:
         raise ValueError("At least one network flow is required.")
@@ -25,7 +22,7 @@ def ingest_flow_batch(
         )
 
     records = [
-        NetworkFlow(**flow.model_dump())
+        NetworkFlow(**flow.model_dump(exclude_none=True))
         for flow in flows
     ]
 

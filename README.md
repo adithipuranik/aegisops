@@ -1,265 +1,107 @@
-# AegisOps
-### AI-Powered Network Threat Detection and Security Intelligence Platform
+# AegisOps – Network Threat Detection and Investigation Platform
 
-AegisOps is a network security monitoring platform designed to analyze network traffic flows, identify suspicious activities using rule-based threat detection, assign risk scores, and provide security analytics through an interactive dashboard.
+## Overview
 
-The platform helps visualize network activity, monitor detected threats, analyze severity distributions, track threat trends, and export threat history for further investigation.
+AegisOps is a network security monitoring platform designed to analyse network traffic, identify suspicious activity, detect anomalies using machine learning, and support threat investigation.
 
-## Features
+## Key Features
 
-### Network Monitoring
-- Analyze network flow data.
-- Monitor source and destination IP addresses.
-- View network protocols and traffic statistics.
-- Track packet and byte information.
-
-### Threat Detection
-- Rule-based network threat detection.
-- Detection of suspicious port activity.
-- Port scan detection.
-- Threat severity classification: LOW, MEDIUM, HIGH, and CRITICAL.
-- Risk scoring on a scale of 0–100.
-- Persistent threat history.
-- Duplicate detection prevention based on flow and rule identifiers.
-
-### Security Analytics
-- Threat distribution by severity.
-- Rule-wise threat statistics.
-- Average and maximum risk scores.
-- Daily threat trend analysis.
-
-### Dashboard
-- Interactive Security Overview dashboard.
-- Network flow statistics.
-- Threat monitoring and analytics visualizations.
-- CSV export of threat history.
+- **Network Flow Management:** Ingest and manage network flow records.
+- **PCAP Analysis:** Upload PCAP and PCAPNG files and extract network flows.
+- **Rule-Based Threat Detection:** Identify suspicious ports, risky services, unusual protocols, excessive data transfers, and port scans.
+- **Machine Learning Anomaly Detection:** Use an Isolation Forest model to identify unusual network behaviour.
+- **Automatic Analysis:** Automatically analyse imported network flows using detection rules and the trained ML model.
+- **Threat Investigation:** View flow details, detection indicators, analyst assessments, and recommended actions.
+- **IP Threat Intelligence:** Classify IP addresses and optionally retrieve external reputation information using AbuseIPDB.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Frontend | React, TypeScript |
-| Frontend Build Tool | Vite |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Backend | Python, FastAPI |
-| Database | SQLite |
-| ORM | SQLAlchemy |
-| API Testing | Pytest, FastAPI TestClient |
+| Database | SQLite, SQLAlchemy |
+| Machine Learning | Scikit-learn, Isolation Forest |
+| PCAP Processing | Scapy |
+| Testing | Pytest |
 
 ## Project Structure
 
-```text
-aegisops/
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── db/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   └── services/
-│   ├── tests/
-│   │   └── test_threat_detection.py
-│   ├── aegisops.db
-│   └── requirements.txt
-├── datasets/
-├── docs/
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── vite.config.ts
-├── infrastructure/
-├── ml-engine/
-├── network-monitor/
-├── notebooks/
-├── scripts/
-├── streaming/
-└── README.md
-```
+- `backend/` – FastAPI application, database models, APIs, services, and tests.
+- `frontend/` – React and TypeScript user interface.
+- `ml_models/` – Saved machine learning model artifacts.
 
-## Backend API Endpoints
+## Setup and Execution
 
-Base URL:
-
-```text
-http://localhost:8000/api/v1
-```
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/network-flows/` | GET | Retrieve network flow information |
-| `/threat-detection/` | GET | Analyze network flows and detect threats |
-| `/threat-detection/history` | GET | Retrieve persistent threat history |
-| `/threat-detection/analytics/severity` | GET | Retrieve severity analytics |
-| `/threat-detection/analytics/rules` | GET | Retrieve rule-wise analytics |
-| `/threat-detection/analytics/trends` | GET | Retrieve daily threat trends |
-| `/threat-detection/export/csv` | GET | Export threat history as CSV |
-
-## Installation and Setup
-
-### Prerequisites
-
-- Python 3.12
-- Node.js and npm
-- Git
-
-### 1. Clone the Repository
+### Backend
 
 ```bash
-git clone https://github.com/adithipuranik/aegisops.git
-cd aegisops
-```
-
-### 2. Set Up the Backend
-
-```powershell
 cd backend
 python -m venv .venv
 ```
 
-Activate the virtual environment:
+Activate the virtual environment on Windows:
 
 ```powershell
-..\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
-Install backend dependencies:
+Install dependencies:
 
-```powershell
-python -m pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
 ```
 
-Start the FastAPI server:
+Start the backend:
 
-```powershell
-python -m uvicorn app.main:app --reload
-```
-
-Backend URL:
-
-```text
-http://localhost:8000
+```bash
+uvicorn app.main:app --reload
 ```
 
 API documentation:
 
-```text
-http://localhost:8000/docs
-```
+`http://127.0.0.1:8000/docs`
 
-### 3. Set Up the Frontend
+### Frontend
 
-Open a new terminal:
+Open a second terminal:
 
-```powershell
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Frontend URL:
-
-```text
-http://localhost:5173
-```
+Open the local frontend URL displayed in the terminal.
 
 ## Testing
 
-Backend automated tests are implemented using Pytest.
+Run backend tests from the backend directory:
 
-Run the tests from the backend directory:
-
-```powershell
-python -m pytest tests\test_threat_detection.py -v
+```bash
+python -m pytest tests -v
 ```
 
-The test suite validates:
+Check Python compilation:
 
-- Threat history retrieval.
-- Severity filtering.
-- Invalid severity validation.
-- Severity analytics.
-- Rule analytics.
-- Trend analytics.
-- CSV export.
+```bash
+python -m compileall app
+```
 
-The test database uses an isolated in-memory SQLite database.
+Build the frontend:
 
-## Production Build
-
-Build the frontend for production:
-
-```powershell
-cd frontend
+```bash
 npm run build
 ```
 
+## Machine Learning
+
+AegisOps uses an Isolation Forest model for unsupervised anomaly detection. The model is trained using extracted network-flow features and identifies traffic patterns that differ from learned normal behaviour.
+
+## IP Threat Intelligence
+
+The platform classifies IP addresses and supports optional AbuseIPDB reputation lookups. Configure the `ABUSEIPDB_API_KEY` environment variable to enable external reputation checks for public IP addresses.
+
 ## Project Objective
 
-The objective of AegisOps is to develop a network security intelligence platform that combines network flow analysis, threat detection, risk scoring, and security analytics to support the monitoring and investigation of suspicious network activities.
-
-## License
-
-This project is currently under development.
-## Machine Learning-Based Anomaly Detection
-
-AegisOps uses the Isolation Forest algorithm from Scikit-learn to identify unusual patterns in network traffic.
-
-### How It Works
-
-1. Network flow records are retrieved from the database.
-2. Relevant traffic features are extracted, including source port, destination port, flow duration, packet count, byte count, and protocol.
-3. The Isolation Forest model is trained using the extracted features.
-4. The trained model is saved using Joblib for future analysis.
-5. New analysis requests use the saved model to classify network flows as ANOMALY or NORMAL.
-
-### Model Configuration
-
-- Algorithm: Isolation Forest
-- Library: Scikit-learn
-- Number of estimators: 100
-- Random state: 42
-- Default contamination: 0.05 (5%)
-- Minimum training records: 5
-
-### ML API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/v1/anomaly-detection/status` | Checks model availability and training information |
-| POST | `/api/v1/anomaly-detection/train` | Trains and saves the anomaly detection model |
-| GET | `/api/v1/anomaly-detection/analyze` | Analyzes stored network flows |
-
-### Anomaly Detection Results
-
-The analysis returns:
-- Total flows analyzed
-- Total anomalies detected
-- Total normal flows
-- Prediction for each flow
-- Anomaly score for each flow
-
-Anomaly scores are model decision values, not probabilities.
-
-**Important:** An anomaly indicates unusual network behaviour. It does not independently confirm a cyberattack. The model's output should be investigated alongside rule-based detections and other security evidence.
-
-### Model Storage
-
-The trained model is saved at:
-
-`ml_models/isolation_forest.joblib`
-
-Generated model files are excluded from Git using `.gitignore`.
-
-### Testing
-
-The backend automated test suite includes:
-
-- Anomaly detection and model training tests
-- Network flow ingestion tests
-- Threat detection and analytics tests
-- CSV export tests
-
-Latest verification:
-- Backend: 16 tests passed
-- Frontend: Production build completed successfully
+The objective of AegisOps is to combine network traffic analysis, rule-based detection, machine learning, and threat investigation in one platform to make suspicious network activity easier to identify and understand.
